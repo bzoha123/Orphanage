@@ -1,0 +1,25 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_content %}
+<h2>{% if post %}Edit{% else %}New{% endif %} Blog Post</h2>
+
+<form method="POST">
+    <div class="mb-3">
+        <label>Title</label>
+        <input type="text" name="title" class="form-control" value="{{ post.title if post else '' }}" required>
+    </div>
+    
+    <div class="mb-3">
+        <label>Excerpt (Short summary)</label>
+        <textarea name="excerpt" class="form-control" rows="3">{{ post.excerpt if post else '' }}</textarea>
+    </div>
+    
+    <div class="mb-3">
+        <label>Content (Full article)</label>
+        <textarea name="content" class="form-control" rows="10" required>{{ post.content if post else '' }}</textarea>
+    </div>
+    
+    <button type="submit" class="btn btn-success">Save Post</button>
+    <a href="/admin/blog" class="btn btn-secondary">Cancel</a>
+</form>
+{% endblock %}

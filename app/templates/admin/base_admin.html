@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block admin_page_title %}Admin{% endblock %} helping hand</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body class="admin-body">
+    {% set ep = request.endpoint %}
+    <div class="admin-wrapper">
+        <div class="admin-sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+
+        <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin navigation">
+            <div class="sidebar-header">
+                <a href="{{ url_for('admin.dashboard') }}" class="sidebar-brand">
+                    <span class="sidebar-brand-icon"><i class="fas fa-hand-holding-heart" aria-hidden="true"></i></span>
+                    <span class="sidebar-brand-text">
+                        <h4>Admin Panel</h4>
+                        <small>Helping Hand</small>
+                    </span>
+                </a>
+            </div>
+
+            <nav class="nav flex-column flex-grow-1">
+                {% set content_active = ep in [
+                    'admin.dashboard', 'admin.donations',
+                    'admin.blog', 'admin.new_blog_post', 'admin.edit_blog_post',
+                    'admin.gallery', 'admin.upload_gallery', 'admin.edit_gallery_image',
+                    'admin.events', 'admin.new_event',
+                    'admin.projects', 'admin.new_project', 'admin.edit_project',
+                    'admin.testimonials', 'admin.new_testimonial', 'admin.edit_testimonial',
+                    'admin.sliders', 'admin.new_slider', 'admin.edit_slider',
+                    'admin.sections', 'admin.new_section', 'admin.edit_section'
+                ] %}
+                {% set forms_active = ep in [
+                    'admin.students', 'admin.new_student', 'admin.edit_student', 'admin.view_student',
+                    'admin.staff', 'admin.new_staff', 'admin.edit_staff',
+                    'admin.volunteers', 'admin.add_volunteer', 'admin.volunteer_details', 'admin.edit_volunteer',
+                    'admin.admin_messages', 'admin.newsletter',
+                    'admin.expenses', 'admin.delete_expense'
+                ] %}
+
+                <button type="button" class="nav-parent-toggle {{ 'is-open' if content_active else '' }}" data-target="contentMenu" aria-expanded="{{ 'true' if content_active else 'false' }}">
+                    <span><i class="fas fa-folder-open"></i> Content</span>
+                    <i class="fas fa-chevron-down nav-parent-chevron"></i>
+                </button>
+                <div id="contentMenu" class="nav-submenu {{ 'show' if content_active else '' }}">
+                    <a class="nav-link {{ 'active' if ep == 'admin.dashboard' else '' }}" href="{{ url_for('admin.dashboard') }}">
+                        <i class="fas fa-chart-line"></i> Dashboard
+                    </a>
+                    <a class="nav-link {{ 'active' if ep == 'admin.donations' else '' }}" href="{{ url_for('admin.donations') }}">
+                        <i class="fas fa-hand-holding-usd"></i> Donations
+                    </a>
+                    <a class="nav-link {{ 'active' if ep in ['admin.blog', 'admin.new_blog_post', 'admin.edit_blog_post'] else '' }}" href="{{ url_for('admin.blog') }}">
+                        <i class="fas fa-blog"></i> Blog Post
+                    </a>
+                    <a class="nav-link {{ 'active' if ep in ['admin.gallery', 'admin.upload_gallery', 'admin.edit_gallery_image'] else '' }}" href="{{ url_for('admin.gallery') }}">
+                        <i class="fas fa-images"></i> Gallery
+                    </a>
+                    <a class="nav-link {{ 'active' if ep in ['admin.events', 'admin.new_event'] else '' }}" href="{{ url_for('admin.events') }}">
+                        <i class="fas fa-calendar-alt"></i> Events
+                    </a>
+                    <a class="nav-link {{ 'active' if ep in ['admin.projects', 'admin.new_project', 'admin.edit_project'] else '' }}" href="{{ url_for('admin.projects') }}">
+                        <i class="fas fa-project-diagram"></i> Projects
+                    </a>
+                    <a class="nav-link {{ 'active' if ep in ['admin.testimonials', 'admin.new_testimonial', 'admin.edit_testimonial'] else '' }}" href="{{ url_for('admin.testimonials') }}">
+                        <i class="fas fa-star"></i> Testimonials
+                    </a>
+                    <a class="nav-link {{ 'active' if ep in ['admin.sliders', 'admin.new_slider', 'admin.edit_slider'] else '' }}" href="{{ url_for('admin.sliders') }}">
+                        <i class="fas fa-image"></i> Slider Manager
+                    </a>
+                    <a class="nav-link {{ 'active' if ep in ['admin.sections', 'admin.new_section', 'admin.edit_section'] else '' }}" href="{{ url_for('admin.sections') }}">
+                        <i class="fas fa-layer-group"></i> Landing Page
+                    </a>
+                </div>
+
+                <button type="button" class="nav-parent-toggle {{ 'is-open' if forms_active else '' }}" data-target="formsMenu" aria-expanded="{{ 'true' if forms_active else 'false' }}">
+                    <span><i class="fas fa-file-alt"></i> Forms</span>
+                    <i class="fas fa-chevron-down nav-parent-chevron"></i>
+                </button>
+                <div id="formsMenu" class="nav-submenu {{ 'show' if forms_active else '' }}">
+                    <a class="nav-link {{ 'active' if ep in ['admin.students', 'admin.new_student', 'admin.edit_student', 'admin.view_student'] else '' }}" href="{{ url_for('admin.students') }}">
+                        <i class="fas fa-user-graduate"></i> Students
+                    </a>
+                    <a class="nav-link {{ 'active' if ep in ['admin.staff', 'admin.new_staff', 'admin.edit_staff'] else '' }}" href="{{ url_for('admin.staff') }}">
+                        <i class="fas fa-user-tie"></i> Staff
+                    </a>
+                    <a class="nav-link {{ 'active' if ep in ['admin.volunteers', 'admin.add_volunteer', 'admin.volunteer_details', 'admin.edit_volunteer'] else '' }}" href="{{ url_for('admin.volunteers') }}">
+                        <i class="fas fa-hands-helping"></i> Volunteers
+                    </a>
+                    <a class="nav-link {{ 'active' if ep == 'admin.admin_messages' else '' }}" href="{{ url_for('admin.admin_messages') }}">
+                        <i class="fas fa-envelope"></i> Messages
+                        {% if unread_count > 0 %}
+                            <span class="nav-badge">{{ unread_count }}</span>
+                        {% endif %}
+                    </a>
+                    <a class="nav-link {{ 'active' if ep == 'admin.newsletter' else '' }}" href="{{ url_for('admin.newsletter') }}">
+                        <i class="fas fa-paper-plane"></i> News Letter
+                    </a>
+                    <a class="nav-link {{ 'active' if ep in ['admin.expenses', 'admin.delete_expense'] else '' }}" href="{{ url_for('admin.expenses') }}">
+                        <i class="fas fa-file-invoice-dollar"></i> Expense Sheet
+                    </a>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a class="nav-link nav-link-muted" href="{{ url_for('main.index') }}">
+                    <i class="fas fa-external-link-alt"></i> View Site
+                </a>
+                <a class="nav-link nav-link-muted nav-link-danger" href="{{ url_for('auth.logout') }}">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </aside>
+
+        <div class="admin-content">
+            <header class="admin-topbar">
+                <div class="d-flex align-items-center gap-3">
+                    <button type="button" class="admin-mobile-toggle" id="toggleSidebar" aria-expanded="false" aria-controls="adminSidebar">
+                        <i class="fas fa-bars"></i> Menu
+                    </button>
+                    <div>
+                        <h1 class="admin-topbar-title">{% block admin_topbar_title %}Admin Panel{% endblock %}</h1>
+                        {% block admin_topbar_subtitle %}{% endblock %}
+                    </div>
+                </div>
+                {% block admin_topbar_actions %}{% endblock %}
+            </header>
+
+            <main class="admin-main">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show" role="alert">
+                                {{ message|safe }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                {% block admin_content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            var sidebar = document.getElementById('adminSidebar');
+            var overlay = document.getElementById('sidebarOverlay');
+            var toggle = document.getElementById('toggleSidebar');
+
+            function closeSidebar() {
+                sidebar.classList.remove('show');
+                overlay.classList.remove('show');
+                if (toggle) toggle.setAttribute('aria-expanded', 'false');
+            }
+
+            function openSidebar() {
+                sidebar.classList.add('show');
+                overlay.classList.add('show');
+                if (toggle) toggle.setAttribute('aria-expanded', 'true');
+            }
+
+            toggle?.addEventListener('click', function () {
+                if (sidebar.classList.contains('show')) {
+                    closeSidebar();
+                } else {
+                    openSidebar();
+                }
+            });
+
+            overlay?.addEventListener('click', closeSidebar);
+
+            document.querySelectorAll('.nav-parent-toggle').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var targetId = btn.getAttribute('data-target');
+                    var panel = document.getElementById(targetId);
+                    if (!panel) return;
+
+                    var isOpen = panel.classList.contains('show');
+                    panel.classList.toggle('show', !isOpen);
+                    btn.classList.toggle('is-open', !isOpen);
+                    btn.setAttribute('aria-expanded', String(!isOpen));
+                });
+            });
+
+            setTimeout(function () {
+                document.querySelectorAll('.admin-main .alert').forEach(function (alert) {
+                    alert.style.transition = 'opacity 0.4s ease';
+                    alert.style.opacity = '0';
+                    setTimeout(function () { alert.remove(); }, 400);
+                });
+            }, 5000);
+        })();
+    </script>
+    {% block admin_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,54 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_content %}
+<h2>{% if section %}Edit{% else %}Add New{% endif %} Section</h2>
+
+<form method="POST">
+    <div class="mb-3">
+        <label>Section Name (unique identifier)</label>
+        <input type="text" name="name" class="form-control" value="{{ section.name if section else '' }}" {% if section %}readonly{% endif %} required>
+        <small class="text-muted">Examples: hero, about, projects, events, blog, gallery, testimonials, team, cta</small>
+    </div>
+    
+    <div class="mb-3">
+        <label>Display Title</label>
+        <input type="text" name="title" class="form-control" value="{{ section.title if section else '' }}" required>
+        <small class="text-muted">This will appear in the admin panel</small>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label>Display Order</label>
+                <input type="number" name="order" class="form-control" value="{{ section.order if section else 0 }}">
+                <small>Lower numbers appear first</small>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="mb-3 form-check mt-4">
+                <input type="checkbox" name="is_active" class="form-check-input" {% if not section or section.is_active %}checked{% endif %}>
+                <label class="form-check-label">Active (show on homepage)</label>
+            </div>
+        </div>
+    </div>
+    
+    <button type="submit" class="btn btn-success">Save Section</button>
+    <a href="/admin/sections" class="btn btn-secondary">Cancel</a>
+</form>
+
+<hr>
+<h5>How to use custom sections:</h5>
+<p>If you add a custom section name, you also need to add it to your homepage template (<code>index.html</code>). Example:</p>
+<pre>
+{% raw %}
+{% if sections.your_section_name %}
+    <section class="py-5">
+        <div class="container">
+            <h2>Your Custom Section</h2>
+            <p>Content here...</p>
+        </div>
+    </section>
+{% endif %}
+{% endraw %}
+</pre>
+{% endblock %}

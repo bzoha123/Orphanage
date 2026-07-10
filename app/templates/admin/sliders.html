@@ -1,0 +1,78 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_content %}
+<h2>Slider Manager</h2>
+<p>Manage homepage slides. You can add images or videos (max 10 seconds).</p>
+
+<a href="/admin/slider/new" class="btn btn-success mb-3">
+    <i class="fas fa-plus"></i> Add New Slide
+</a>
+
+<div class="table-responsive">
+    <table class="table table-bordered table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th>Order</th>
+                <th>Preview</th>
+                <th>Title</th>
+                <th>Media Type</th>
+                <th>Button Text</th>
+                <th>Active</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for slider in sliders %}
+            <tr>
+                <td class="text-center">{{ slider.order }}</td>
+                <td class="text-center">
+                    {% if slider.media_type == 'video' and slider.video_url %}
+                        <video src="{{ slider.video_url }}" style="height: 50px; width: 80px; object-fit: cover; border-radius: 5px;"></video>
+                    {% elif slider.image_url %}
+                        <img src="{{ slider.image_url }}" style="height: 50px; width: 80px; object-fit: cover; border-radius: 5px;">
+                    {% else %}
+                        <i class="fas fa-image fa-2x text-muted"></i>
+                    {% endif %}
+                </td>
+                <td>{{ slider.title }}</td>
+                <td>
+                    {% if slider.media_type == 'video' %}
+                        <span class="badge bg-info"><i class="fas fa-video"></i> Video</span>
+                    {% else %}
+                        <span class="badge bg-secondary"><i class="fas fa-image"></i> Image</span>
+                    {% endif %}
+                </td>
+                <td>{{ slider.button_text }}</td>
+                <td>
+                    {% if slider.is_active %}
+                        <span class="badge bg-success">Active</span>
+                    {% else %}
+                        <span class="badge bg-danger">Inactive</span>
+                    {% endif %}
+                </td>
+                <td class="text-nowrap">
+                    <a href="/idaraekhudi-nimda/slider/edit/{{ slider.id }}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-edit"></i> Edit
+                    </a>
+                    <a href="/idaraekhudi-nimda/slider/delete/{{ slider.id }}" class="btn btn-sm btn-danger" onclick="return confirm('Delete this slide?')">
+                        <i class="fas fa-trash"></i> Delete
+                    </a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="text-center">No slides added yet. Click "Add New Slide" to create one.</td</td>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="alert alert-info mt-3">
+    <i class="fas fa-info-circle"></i> 
+    <strong>Tips:</strong>
+    <ul class="mb-0 mt-2">
+        <li>Images: Recommended size 1920x1080px, max 5MB</li>
+        <li>Videos: MP4 format only, max 10 seconds duration</li>
+        <li>Use the order number to control slide sequence (lower numbers appear first)</li>
+    </ul>
+</div>
+{% endblock %}

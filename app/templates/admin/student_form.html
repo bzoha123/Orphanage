@@ -1,0 +1,1382 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_page_title %}{% if student and not is_new_attempt %}Edit{% else %}Add New{% endif %} Student{% endblock %}
+{% block admin_topbar_title %}{% if student and not is_new_attempt %}Edit Student{% else %}Add New Student{% endif %}{% endblock %}
+{% block admin_topbar_subtitle %}
+    <p class="admin-topbar-subtitle">{% if student and not is_new_attempt %}Update {{ student.full_name }}'s profile, photo and documents{% else %}Create a new student profile with photo and required documents{% endif %}</p>
+{% endblock %}
+
+{% block admin_content %}
+{#
+    ============================================================================
+    Student Form — Admin
+    ----------------------------------------------------------------------------
+    This template preserves 100% of the original field names, element IDs,
+    validation logic and submission behaviour. Only markup/CSS/JS presentation
+    layers were enhanced. See inline comments for details.
+    ============================================================================
+#}
+
+{% set checklist_items = [
+    ('b_form', 'Student B-Form', 'fa-id-card'),
+    ('guardian_cnic', 'Mother/Guardian CNIC', 'fa-address-card'),
+    ('father_cnic', "Father's CNIC (if applicable)", 'fa-address-card'),
+    ('death_certificate', 'Death Certificate (if applicable)', 'fa-file-medical'),
+    ('affidavit', 'Affidavit (if applicable)', 'fa-file-signature'),
+    ('disability_certificate', 'Disability Certificate (if applicable)', 'fa-file-medical'),
+    ('other', 'Any other required supporting documents', 'fa-file')
+] %}
+{% set checked_keys = (student.documents_checklist.split(',') if student and student.documents_checklist else []) %}
+
+{% set legacy_docs = [
+    {'field': 'b_form_doc', 'label': 'B-Form Document'},
+    {'field': 'mother_cnic_doc', 'label': 'Mother CNIC Document'},
+    {'field': 'death_certificate', 'label': 'Death Certificate'},
+    {'field': 'affidavit', 'label': 'Affidavit'}
+] %}
+{% set has_legacy_docs = student and (student.b_form_doc or student.mother_cnic_doc or student.death_certificate or student.affidavit) %}
+
+<style>
+    /* ============================================================
+       Student Form — scoped design system
+       Reuses the global --admin-* tokens defined in admin.css so the
+       page matches the rest of the panel. Everything below is scoped
+       under .sf- classes and only applies to this page.
+       ============================================================ */
+
+    .sf-wrap { max-width: 1280px; }
+
+    .sf-alert {
+        display: flex;
+        align-items: center;
+        gap: .65rem;
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        color: #1e40af;
+        border-radius: var(--admin-radius-sm);
+        padding: .75rem 1rem;
+        font-size: .85rem;
+        margin-bottom: 1.25rem;
+    }
+    .sf-alert i { font-size: 1rem; flex-shrink: 0; }
+    .sf-alert .required-star { color: #dc2626; font-weight: 700; }
+
+    /* ---- Section cards (replaces flat bootstrap bg-color headers) ---- */
+    .sf-card {
+        background: var(--admin-surface);
+        border: 1px solid var(--admin-border);
+        border-radius: var(--admin-radius);
+        box-shadow: var(--admin-shadow-sm);
+        margin-bottom: 1.25rem;
+        overflow: hidden;
+    }
+    .sf-card-header {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        padding: 1rem 1.35rem;
+        border-bottom: 1px solid var(--admin-border);
+        background: #fbfcfd;
+    }
+    .sf-card-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        flex-shrink: 0;
+        background: var(--sf-accent-bg, var(--admin-brand-light));
+        color: var(--sf-accent, var(--admin-brand));
+    }
+    .sf-card-header h5 {
+        margin: 0;
+        font-size: .95rem;
+        font-weight: 600;
+        color: var(--admin-text);
+        letter-spacing: -0.01em;
+    }
+    .sf-card-header small {
+        display: block;
+        font-size: .75rem;
+        color: var(--admin-text-muted);
+        margin-top: 1px;
+        font-weight: 400;
+    }
+    .sf-card-body { padding: 1.35rem; }
+
+    .sf-label {
+        font-weight: 500;
+        font-size: .8125rem;
+        color: var(--admin-text);
+        margin-bottom: .35rem;
+        display: block;
+    }
+    .sf-hint {
+        font-size: .75rem;
+        color: var(--admin-text-muted);
+        margin-top: .3rem;
+    }
+    .sf-optional-tag {
+        font-size: .65rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        color: var(--admin-text-muted);
+        background: #f1f5f9;
+        padding: .1rem .4rem;
+        border-radius: 4px;
+        margin-left: .35rem;
+        vertical-align: middle;
+    }
+
+    /* ---- Sticky sidebar ---- */
+    @media (min-width: 992px) {
+        .sf-sidebar { position: sticky; top: 1.5rem; align-self: flex-start; }
+    }
+
+    /* ---- Photo upload widget ---- */
+    .sf-photo-zone {
+        position: relative;
+        border: 2px dashed var(--admin-border);
+        border-radius: var(--admin-radius);
+        background: #fafbfc;
+        padding: 1.5rem 1rem 1.25rem;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color .18s ease, background .18s ease;
+    }
+    .sf-photo-zone:hover { border-color: var(--admin-brand); background: var(--admin-brand-light); }
+    .sf-photo-zone.is-dragover { border-color: var(--admin-brand); background: var(--admin-brand-light); }
+    .sf-photo-zone input[type="file"] {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+    }
+    .sf-photo-circle {
+        width: 116px;
+        height: 116px;
+        border-radius: 50%;
+        margin: 0 auto .85rem;
+        background: #eef2f6;
+        border: 3px solid #fff;
+        box-shadow: var(--admin-shadow);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        position: relative;
+        z-index: 0;
+    }
+    .sf-photo-circle img { width: 100%; height: 100%; object-fit: cover; }
+    .sf-photo-circle i { font-size: 2.75rem; color: #cbd5e1; }
+    .sf-photo-zone-text { font-size: .825rem; font-weight: 500; color: var(--admin-text); }
+    .sf-photo-zone-sub { font-size: .72rem; color: var(--admin-text-muted); margin-top: .2rem; }
+    .sf-photo-actions {
+        display: flex;
+        gap: .5rem;
+        justify-content: center;
+        margin-top: .9rem;
+        position: relative;
+        z-index: 2;
+    }
+    .sf-photo-actions .btn { font-size: .75rem; padding: .3rem .65rem; }
+    .sf-photo-actions.d-none-init { display: none; }
+    .sf-photo-meta {
+        text-align: center;
+        font-size: .7rem;
+        color: var(--admin-text-muted);
+        margin-top: .6rem;
+    }
+    .sf-photo-filename {
+        font-size: .75rem;
+        color: var(--admin-brand-dark);
+        font-weight: 500;
+        margin-top: .5rem;
+        word-break: break-all;
+    }
+
+    /* ---- Completion / checklist card ---- */
+    .sf-progress-ring-wrap { display: flex; align-items: center; gap: 1rem; }
+    .sf-progress-pct { font-size: 1.5rem; font-weight: 700; color: var(--admin-text); letter-spacing: -0.02em; }
+    .sf-progress-sub { font-size: .75rem; color: var(--admin-text-muted); }
+    .sf-progress-track {
+        height: 8px;
+        border-radius: 99px;
+        background: #e2e8f0;
+        overflow: hidden;
+        margin-top: .75rem;
+    }
+    .sf-progress-fill {
+        height: 100%;
+        border-radius: 99px;
+        background: linear-gradient(90deg, #f59e0b, #f59e0b);
+        transition: width .3s ease, background .3s ease;
+        width: 0%;
+    }
+    .sf-checklist { list-style: none; margin: 1rem 0 0; padding: 0; }
+    .sf-checklist-item {
+        display: flex;
+        align-items: center;
+        gap: .55rem;
+        padding: .5rem 0;
+        border-bottom: 1px dashed var(--admin-border);
+        font-size: .8125rem;
+        color: var(--admin-text);
+    }
+    .sf-checklist-item:last-child { border-bottom: none; }
+    .sf-checklist-item .sf-check-icon {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: .65rem;
+        flex-shrink: 0;
+        background: #f1f5f9;
+        color: #94a3b8;
+    }
+    .sf-checklist-item.is-done .sf-check-icon { background: #e8f5e9; color: #2e7d32; }
+    .sf-checklist-item .sf-check-icon.sf-check-emoji {
+        background: transparent;
+        font-size: .95rem;
+        width: auto;
+        height: auto;
+    }
+    .sf-checklist-item.is-done span.doc-name { color: var(--admin-text); }
+    .sf-checklist-item span.doc-name { flex: 1; }
+    .sf-checklist-item .doc-mini-status {
+        font-size: .68rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .03em;
+    }
+    .sf-checklist-item.is-done .doc-mini-status { color: #2e7d32; }
+    .sf-checklist-item:not(.is-done) .doc-mini-status { color: #94a3b8; }
+
+    /* ---- Single shared document upload panel ---- */
+    .sf-doc-upload-panel {
+        border: 1px solid var(--admin-border);
+        background: #f8fafc;
+        border-radius: var(--admin-radius-sm);
+        padding: 1rem 1.15rem;
+        margin-bottom: 1.15rem;
+    }
+    .sf-doc-upload-panel-row {
+        display: grid;
+        grid-template-columns: 260px 1fr;
+        gap: 1rem;
+        margin-bottom: .65rem;
+        align-items: end;
+    }
+    @media (max-width: 767.98px) {
+        .sf-doc-upload-panel-row { grid-template-columns: 1fr; }
+    }
+    .sf-doc-upload-drop {
+        position: relative;
+    }
+    .sf-doc-drop-inner {
+        border: 2px dashed var(--admin-border);
+        border-radius: var(--admin-radius-sm);
+        background: #fff;
+        padding: .55rem .85rem;
+        display: flex;
+        align-items: center;
+        gap: .6rem;
+        font-size: .82rem;
+        color: var(--admin-text-muted);
+        cursor: not-allowed;
+        transition: border-color .18s ease, background .18s ease, color .18s ease;
+        min-height: 42px;
+    }
+    .sf-doc-upload-drop.is-enabled .sf-doc-drop-inner {
+        cursor: pointer;
+        color: var(--admin-text);
+    }
+    .sf-doc-upload-drop.is-enabled .sf-doc-drop-inner:hover,
+    .sf-doc-upload-drop.is-dragover .sf-doc-drop-inner {
+        border-color: var(--admin-brand);
+        background: var(--admin-brand-light);
+    }
+    .sf-doc-upload-drop i { font-size: 1rem; flex-shrink: 0; }
+    .sf-doc-upload-drop input[type="file"] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        width: 100%;
+        height: 100%;
+    }
+    .sf-doc-upload-drop.is-enabled input[type="file"] { cursor: pointer; }
+    .sf-doc-upload-drop:not(.is-enabled) input[type="file"] { pointer-events: none; }
+
+    /* ---- Documents manager table ---- */
+    .sf-doc-checklist-banner {
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        border-radius: var(--admin-radius-sm);
+        padding: 1rem 1.15rem;
+        margin-bottom: 1.15rem;
+    }
+    .sf-doc-checklist-summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: .75rem;
+        font-size: .85rem;
+        color: var(--admin-text);
+    }
+    .sf-progress-track-lg {
+        flex: 1 1 220px;
+        max-width: 320px;
+        height: 10px;
+        border-radius: 99px;
+        background: #fde68a;
+        overflow: hidden;
+    }
+    .sf-progress-fill-lg {
+        height: 100%;
+        border-radius: 99px;
+        background: linear-gradient(90deg, #f59e0b, #f59e0b);
+        transition: width .3s ease, background .3s ease;
+        width: 0%;
+    }
+    .sf-checklist-inline {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem .9rem;
+    }
+    .sf-checklist-inline-item {
+        display: flex;
+        align-items: center;
+        gap: .35rem;
+        font-size: .78rem;
+        font-weight: 500;
+        color: var(--admin-text-muted);
+        background: #fff;
+        border: 1px solid var(--admin-border);
+        border-radius: 99px;
+        padding: .25rem .65rem .25rem .5rem;
+    }
+    .sf-checklist-inline-item.is-done { color: var(--admin-text); border-color: #bbf7d0; background: #f0fdf4; }
+    .sf-checklist-inline-item .doc-mini-status { display: none; }
+    .sf-doc-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+        flex-wrap: wrap;
+        margin-bottom: 1rem;
+    }
+    .sf-doc-count-badge {
+        font-size: .75rem;
+        font-weight: 600;
+        padding: .3rem .7rem;
+        border-radius: 99px;
+        background: var(--admin-brand-light);
+        color: var(--admin-brand-dark);
+    }
+    .sf-doc-table-wrap {
+        border: 1px solid var(--admin-border);
+        border-radius: var(--admin-radius-sm);
+        overflow: hidden;
+    }
+    table.sf-doc-table { width: 100%; border-collapse: collapse; margin: 0; font-size: .85rem; }
+    table.sf-doc-table thead th {
+        background: #f8fafc;
+        color: var(--admin-text-muted);
+        font-weight: 600;
+        font-size: .7rem;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        padding: .7rem .9rem;
+        border-bottom: 1px solid var(--admin-border);
+        text-align: left;
+        white-space: nowrap;
+    }
+    table.sf-doc-table tbody td {
+        padding: .8rem .9rem;
+        border-bottom: 1px solid var(--admin-border);
+        vertical-align: middle;
+        color: var(--admin-text);
+    }
+    table.sf-doc-table tbody tr:last-child td { border-bottom: none; }
+    table.sf-doc-table tbody tr:hover { background: #fbfcfd; }
+
+    .sf-doc-name-cell { display: flex; align-items: center; gap: .65rem; }
+    .sf-doc-row-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: .95rem;
+        flex-shrink: 0;
+        background: var(--sf-accent-bg, #f1f5f9);
+        color: var(--sf-accent, #64748b);
+    }
+    .sf-doc-name { font-weight: 600; font-size: .84rem; color: var(--admin-text); }
+    .sf-doc-desc { font-size: .72rem; color: var(--admin-text-muted); margin-top: 1px; }
+
+    .sf-doc-filename { font-size: .8rem; color: var(--admin-text); }
+    .sf-doc-filename.is-empty { color: var(--admin-text-muted); font-style: italic; }
+    .sf-doc-filesize { font-size: .7rem; color: var(--admin-text-muted); margin-top: 1px; }
+
+    .sf-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: .3rem;
+        font-size: .7rem;
+        font-weight: 600;
+        padding: .28em .6em;
+        border-radius: 99px;
+        white-space: nowrap;
+    }
+    .sf-badge.sf-badge-uploaded { background: #e8f5e9; color: #2e7d32; }
+    .sf-badge.sf-badge-pending { background: #fff8e1; color: #b45309; }
+    .sf-badge.sf-badge-missing { background: #f1f5f9; color: #64748b; }
+
+    .sf-doc-actions { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+    .sf-doc-actions .btn {
+        font-size: .72rem;
+        padding: .3rem .6rem;
+        border-radius: var(--admin-radius-sm);
+    }
+    .sf-doc-actions .btn i { margin-right: .3rem; }
+
+    /* ---- Footer action bar ---- */
+    .sf-footer-bar {
+        position: sticky;
+        bottom: 0;
+        background: var(--admin-surface);
+        border: 1px solid var(--admin-border);
+        border-radius: var(--admin-radius);
+        box-shadow: var(--admin-shadow-lg);
+        padding: 1rem 1.35rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-top: 1.25rem;
+        flex-wrap: wrap;
+    }
+    .sf-footer-bar .sf-footer-hint { font-size: .78rem; color: var(--admin-text-muted); }
+
+    /* ---- Validation (identical behaviour, refreshed visuals) ---- */
+    .is-invalid { border-color: #dc3545 !important; box-shadow: 0 0 0 3px rgba(220, 53, 69, .12) !important; }
+    .invalid-feedback { display: block; width: 100%; margin-top: .25rem; font-size: .8rem; color: #dc3545; }
+    .field-error { color: #dc3545; font-size: .78rem; margin-top: .35rem; display: none; align-items: center; gap: .3rem; }
+    .field-error.show { display: flex; }
+
+    @media (max-width: 767.98px) {
+        .sf-card-body { padding: 1rem; }
+        .sf-footer-bar { flex-direction: column; align-items: stretch; }
+        .sf-footer-bar .d-flex { justify-content: stretch !important; }
+        table.sf-doc-table { font-size: .78rem; }
+    }
+</style>
+
+<div class="sf-wrap">
+
+<div class="sf-alert">
+    <i class="fas fa-circle-info"></i>
+    <span>Fields marked with <span class="required-star">*</span> are required. Everything else is optional but recommended for a complete profile.</span>
+</div>
+
+<form method="POST" enctype="multipart/form-data" id="studentForm">
+
+    <div class="row g-4 align-items-start">
+
+        <!-- ===================== SIDEBAR: PHOTO + COMPLETION ===================== -->
+        <div class="col-lg-4 sf-sidebar">
+
+            <!-- Student Photo -->
+            <div class="sf-card">
+                <div class="sf-card-header" style="--sf-accent:#43a047;--sf-accent-bg:#e8f5e9;">
+                    <div class="sf-card-icon"><i class="fas fa-camera"></i></div>
+                    <div>
+                        <h5>Student Photo</h5>
+                        <small>One recent, clear photograph</small>
+                    </div>
+                </div>
+                <div class="sf-card-body">
+                    <div class="sf-photo-zone" id="photoDropZone">
+                        <input type="file"
+                               name="picture"
+                               id="picture"
+                               accept="image/jpeg,image/jpg,image/png,image/webp"
+                               aria-label="Upload student photo">
+                        <div class="sf-photo-circle" id="photoPreviewCircle">
+                            {% if student and student.picture %}
+                                <img src="/static/uploads/{{ student.picture }}" id="photoPreviewImg" alt="Student photo">
+                            {% else %}
+                                <i class="fas fa-user-circle" id="photoPlaceholderIcon"></i>
+                                <img src="" id="photoPreviewImg" alt="Student photo" style="display:none;">
+                            {% endif %}
+                        </div>
+                        <div class="sf-photo-zone-text">
+                            <i class="fas fa-cloud-upload-alt me-1"></i> Click or drag a photo here
+                        </div>
+                        <div class="sf-photo-zone-sub">JPG, JPEG, PNG or WEBP</div>
+                    </div>
+
+                    <div class="sf-photo-filename" id="photoSelectedName" style="display:none;"></div>
+
+                    <div class="sf-photo-actions" id="photoActions">
+                        <button type="button" class="btn btn-outline-secondary" id="photoReplaceBtn" style="display:none;">
+                            <i class="fas fa-sync-alt"></i> Replace
+                        </button>
+                        <button type="button" class="btn btn-outline-danger" id="photoRemoveBtn" style="display:none;">
+                            <i class="fas fa-trash-alt"></i> Remove
+                        </button>
+                    </div>
+
+                    {% if student and student.picture %}
+                    <input type="hidden" name="remove_picture" id="remove_picture" value="0">
+                    <div class="sf-photo-meta" id="photoCurrentLabel">
+                        <i class="fas fa-check-circle text-success"></i> Current photo on file
+                    </div>
+                    {% endif %}
+
+                    <div class="sf-hint text-center mt-2">Maximum file size: 50MB</div>
+                </div>
+            </div>
+
+        </div>
+
+
+        <!-- ===================== MAIN FORM COLUMNS ===================== -->
+        <div class="col-lg-8">
+
+            <!-- Basic Information -->
+            <div class="sf-card">
+                <div class="sf-card-header" style="--sf-accent:#43a047;--sf-accent-bg:#e8f5e9;">
+                    <div class="sf-card-icon"><i class="fas fa-user-graduate"></i></div>
+                    <div>
+                        <h5>Basic Information</h5>
+                        <small>Student identity and personal details</small>
+                    </div>
+                </div>
+                <div class="sf-card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="sf-label" for="student_id">Student ID <span class="sf-optional-tag">Auto-generated if blank</span></label>
+                                <input type="text" name="student_id" class="form-control" id="student_id" value="{{ student.student_id if student else '' }}" placeholder="e.g. STU-2026-0001">
+                                <div class="field-error" id="error_student_id"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="sf-label" for="b_form_id">B Form ID <span class="required-star">*</span></label>
+                                <input type="text" name="b_form_id" id="b_form_id" class="form-control" value="{{ student.b_form_id if student else '' }}" placeholder="13 digits">
+                                <div class="field-error" id="error_b_form_id"><i class="fas fa-circle-exclamation"></i> B-Form number must be exactly 13 digits</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="sf-label" for="full_name">Full Name <span class="required-star">*</span></label>
+                                <input type="text" name="full_name" id="full_name" class="form-control" value="{{ student.full_name if student else '' }}" placeholder="Student's full legal name">
+                                <div class="field-error" id="error_full_name"><i class="fas fa-circle-exclamation"></i> Full name is required</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label class="sf-label" for="gender">Gender <span class="required-star">*</span></label>
+                                <select name="gender" id="gender" class="form-select">
+                                    <option value="">Select</option>
+                                    <option value="Male" {% if student and student.gender == 'Male' %}selected{% endif %}>Male</option>
+                                    <option value="Female" {% if student and student.gender == 'Female' %}selected{% endif %}>Female</option>
+                                </select>
+                                <div class="field-error" id="error_gender"><i class="fas fa-circle-exclamation"></i> Please select gender</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label class="sf-label" for="date_of_birth">Date of Birth <span class="required-star">*</span></label>
+                                <input type="date" name="date_of_birth" id="date_of_birth" class="form-control" value="{{ student.date_of_birth.strftime('%Y-%m-%d') if student and student.date_of_birth else '' }}">
+                                <div class="field-error" id="error_date_of_birth"><i class="fas fa-circle-exclamation"></i> Date of birth is required</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-1">
+                        <label class="sf-label" for="address">Address <span class="required-star">*</span></label>
+                        <textarea name="address" id="address" class="form-control" rows="2" placeholder="Full residential address">{{ student.address if student else '' }}</textarea>
+                        <div class="field-error" id="error_address"><i class="fas fa-circle-exclamation"></i> Address is required</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Father Information -->
+            <div class="sf-card">
+                <div class="sf-card-header" style="--sf-accent:#3b82f6;--sf-accent-bg:#eff6ff;">
+                    <div class="sf-card-icon"><i class="fas fa-person"></i></div>
+                    <div>
+                        <h5>Father Information</h5>
+                        <small>Father's identity and status</small>
+                    </div>
+                </div>
+                <div class="sf-card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="sf-label" for="father_name">Father Name <span class="required-star">*</span></label>
+                                <input type="text" name="father_name" id="father_name" class="form-control" value="{{ student.father_name if student else '' }}">
+                                <div class="field-error" id="error_father_name"><i class="fas fa-circle-exclamation"></i> Father name is required</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="sf-label" for="father_cnic">Father CNIC <span class="sf-optional-tag">Optional</span></label>
+                                <input type="text" name="father_cnic" id="father_cnic" class="form-control" value="{{ student.father_cnic if student else '' }}" placeholder="13 digits">
+                                <div class="field-error" id="error_father_cnic"><i class="fas fa-circle-exclamation"></i> CNIC must be exactly 13 digits</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-1">
+                        <label class="sf-label" for="father_death_date">Father Death Date <span class="sf-optional-tag">If applicable</span></label>
+                        <input type="date" name="father_death_date" id="father_death_date" class="form-control" value="{{ student.father_death_date.strftime('%Y-%m-%d') if student and student.father_death_date else '' }}">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mother Information -->
+            <div class="sf-card">
+                <div class="sf-card-header" style="--sf-accent:#db2777;--sf-accent-bg:#fdf2f8;">
+                    <div class="sf-card-icon"><i class="fas fa-person-dress"></i></div>
+                    <div>
+                        <h5>Mother Information</h5>
+                        <small>Mother's identity and status</small>
+                    </div>
+                </div>
+                <div class="sf-card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="sf-label" for="mother_name">Mother Name <span class="required-star">*</span></label>
+                                <input type="text" name="mother_name" id="mother_name" class="form-control" value="{{ student.mother_name if student else '' }}">
+                                <div class="field-error" id="error_mother_name"><i class="fas fa-circle-exclamation"></i> Mother name is required</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="sf-label" for="mother_cnic">Mother CNIC <span class="sf-optional-tag">Optional</span></label>
+                                <input type="text" name="mother_cnic" id="mother_cnic" class="form-control" value="{{ student.mother_cnic if student else '' }}" placeholder="13 digits">
+                                <div class="field-error" id="error_mother_cnic"><i class="fas fa-circle-exclamation"></i> CNIC must be exactly 13 digits</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-1">
+                        <label class="sf-label" for="mother_status">Mother Status <span class="required-star">*</span></label>
+                        <select name="mother_status" id="mother_status" class="form-select">
+                            <option value="">Select</option>
+                            <option value="MarriedAgain" {% if student and student.mother_status == 'MarriedAgain' %}selected{% endif %}>Married Again</option>
+                            <option value="widow" {% if student and student.mother_status == 'widow' %}selected{% endif %}>Widow</option>
+                            <option value="died" {% if student and student.mother_status == 'died' %}selected{% endif %}>Died</option>
+                        </select>
+                        <div class="field-error" id="error_mother_status"><i class="fas fa-circle-exclamation"></i> Please select mother status</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Guardian Information -->
+            <div class="sf-card">
+                <div class="sf-card-header" style="--sf-accent:#64748b;--sf-accent-bg:#f1f5f9;">
+                    <div class="sf-card-icon"><i class="fas fa-user-shield"></i></div>
+                    <div>
+                        <h5>Guardian Information</h5>
+                        <small>Primary contact responsible for the student</small>
+                    </div>
+                </div>
+                <div class="sf-card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="sf-label" for="guardian_name">Guardian Name <span class="required-star">*</span></label>
+                                <input type="text" name="guardian_name" id="guardian_name" class="form-control" value="{{ student.guardian_name if student else '' }}">
+                                <div class="field-error" id="error_guardian_name"><i class="fas fa-circle-exclamation"></i> Guardian name is required</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="sf-label" for="guardian_cnic">Guardian CNIC <span class="sf-optional-tag">Optional</span></label>
+                                <input type="text" name="guardian_cnic" id="guardian_cnic" class="form-control" value="{{ student.guardian_cnic if student else '' }}" placeholder="13 digits">
+                                <div class="field-error" id="error_guardian_cnic"><i class="fas fa-circle-exclamation"></i> CNIC must be exactly 13 digits</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="sf-label" for="guardian_contact">Guardian Contact <span class="required-star">*</span></label>
+                                <input type="tel" name="guardian_contact" id="guardian_contact" class="form-control" value="{{ student.guardian_contact if student else '' }}" placeholder="11 digits">
+                                <div class="field-error" id="error_guardian_contact"><i class="fas fa-circle-exclamation"></i> Phone number must be exactly 11 digits</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admission Details -->
+            <div class="sf-card">
+                <div class="sf-card-header" style="--sf-accent:#2e7d32;--sf-accent-bg:#e8f5e9;">
+                    <div class="sf-card-icon"><i class="fas fa-calendar-check"></i></div>
+                    <div>
+                        <h5>Admission Details</h5>
+                        <small>Enrollment dates and class placement</small>
+                    </div>
+                </div>
+                <div class="sf-card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="sf-label" for="admission_date">Admission Date <span class="required-star">*</span></label>
+                                <input type="date" name="admission_date" id="admission_date" class="form-control" value="{{ student.admission_date.strftime('%Y-%m-%d') if student and student.admission_date else '' }}">
+                                <div class="field-error" id="error_admission_date"><i class="fas fa-circle-exclamation"></i> Admission date is required</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="sf-label" for="joining_date">Student Joining Date <span class="required-star">*</span></label>
+                                <input type="date" name="joining_date" id="joining_date" class="form-control" value="{{ student.joining_date.strftime('%Y-%m-%d') if student and student.joining_date else '' }}">
+                                <div class="field-error" id="error_joining_date"><i class="fas fa-circle-exclamation"></i> Joining date is required</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="sf-label" for="class_at_joining">Class at Time of Joining <span class="required-star">*</span></label>
+                                <select name="class_at_joining" id="class_at_joining" class="form-select">
+                                    <option value="">Select Class</option>
+                                    <option value="Class 1" {% if student and student.class_at_joining == 'Class 1' %}selected{% endif %}>Class 1</option>
+                                    <option value="Class 2" {% if student and student.class_at_joining == 'Class 2' %}selected{% endif %}>Class 2</option>
+                                    <option value="Class 3" {% if student and student.class_at_joining == 'Class 3' %}selected{% endif %}>Class 3</option>
+                                    <option value="Class 4" {% if student and student.class_at_joining == 'Class 4' %}selected{% endif %}>Class 4</option>
+                                    <option value="Class 5" {% if student and student.class_at_joining == 'Class 5' %}selected{% endif %}>Class 5</option>
+                                    <option value="Class 6" {% if student and student.class_at_joining == 'Class 6' %}selected{% endif %}>Class 6</option>
+                                    <option value="Class 7" {% if student and student.class_at_joining == 'Class 7' %}selected{% endif %}>Class 7</option>
+                                    <option value="Class 8" {% if student and student.class_at_joining == 'Class 8' %}selected{% endif %}>Class 8</option>
+                                    <option value="Class 9" {% if student and student.class_at_joining == 'Class 9' %}selected{% endif %}>Class 9</option>
+                                    <option value="Class 10" {% if student and student.class_at_joining == 'Class 10' %}selected{% endif %}>Class 10</option>
+                                    <option value="Class 11" {% if student and student.class_at_joining == 'Class 11' %}selected{% endif %}>Class 11</option>
+                                    <option value="Class 12" {% if student and student.class_at_joining == 'Class 12' %}selected{% endif %}>Class 12</option>
+                                </select>
+                                <div class="field-error" id="error_class_at_joining"><i class="fas fa-circle-exclamation"></i> Please select class at joining</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="sf-label" for="current_class">Current Class <span class="required-star">*</span></label>
+                                <select name="current_class" id="current_class" class="form-select">
+                                    <option value="">Select Class</option>
+                                    <option value="Class 1" {% if student and student.current_class == 'Class 1' %}selected{% endif %}>Class 1</option>
+                                    <option value="Class 2" {% if student and student.current_class == 'Class 2' %}selected{% endif %}>Class 2</option>
+                                    <option value="Class 3" {% if student and student.current_class == 'Class 3' %}selected{% endif %}>Class 3</option>
+                                    <option value="Class 4" {% if student and student.current_class == 'Class 4' %}selected{% endif %}>Class 4</option>
+                                    <option value="Class 5" {% if student and student.current_class == 'Class 5' %}selected{% endif %}>Class 5</option>
+                                    <option value="Class 6" {% if student and student.current_class == 'Class 6' %}selected{% endif %}>Class 6</option>
+                                    <option value="Class 7" {% if student and student.current_class == 'Class 7' %}selected{% endif %}>Class 7</option>
+                                    <option value="Class 8" {% if student and student.current_class == 'Class 8' %}selected{% endif %}>Class 8</option>
+                                    <option value="Class 9" {% if student and student.current_class == 'Class 9' %}selected{% endif %}>Class 9</option>
+                                    <option value="Class 10" {% if student and student.current_class == 'Class 10' %}selected{% endif %}>Class 10</option>
+                                    <option value="Class 11" {% if student and student.current_class == 'Class 11' %}selected{% endif %}>Class 11</option>
+                                    <option value="Class 12" {% if student and student.current_class == 'Class 12' %}selected{% endif %}>Class 12</option>
+                                </select>
+                                <div class="field-error" id="error_current_class"><i class="fas fa-circle-exclamation"></i> Please select current class</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-1">
+                                <label class="sf-label" for="blood_group">Blood Group <span class="sf-optional-tag">Optional</span></label>
+                                <select name="blood_group" id="blood_group" class="form-select">
+                                    <option value="">Select</option>
+                                    <option value="A+" {% if student and student.blood_group == 'A+' %}selected{% endif %}>A+</option>
+                                    <option value="A-" {% if student and student.blood_group == 'A-' %}selected{% endif %}>A-</option>
+                                    <option value="B+" {% if student and student.blood_group == 'B+' %}selected{% endif %}>B+</option>
+                                    <option value="B-" {% if student and student.blood_group == 'B-' %}selected{% endif %}>B-</option>
+                                    <option value="O+" {% if student and student.blood_group == 'O+' %}selected{% endif %}>O+</option>
+                                    <option value="O-" {% if student and student.blood_group == 'O-' %}selected{% endif %}>O-</option>
+                                    <option value="AB+" {% if student and student.blood_group == 'AB+' %}selected{% endif %}>AB+</option>
+                                    <option value="AB-" {% if student and student.blood_group == 'AB-' %}selected{% endif %}>AB-</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reference Information -->
+            <div class="sf-card">
+                <div class="sf-card-header" style="--sf-accent:#b45309;--sf-accent-bg:#fffbeb;">
+                    <div class="sf-card-icon"><i class="fas fa-address-card"></i></div>
+                    <div>
+                        <h5>Reference Information</h5>
+                        <small>Person who referred this student</small>
+                    </div>
+                </div>
+                <div class="sf-card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="sf-label" for="reference_person">Reference Person <span class="required-star">*</span></label>
+                                <input type="text" name="reference_person" id="reference_person" class="form-control" value="{{ student.reference_person if student else '' }}">
+                                <div class="field-error" id="error_reference_person"><i class="fas fa-circle-exclamation"></i> Reference person is required</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="sf-label" for="reference_cnic">Reference CNIC <span class="sf-optional-tag">Optional</span></label>
+                                <input type="text" name="reference_cnic" id="reference_cnic" class="form-control" value="{{ student.reference_cnic if student else '' }}" placeholder="13 digits">
+                                <div class="field-error" id="error_reference_cnic"><i class="fas fa-circle-exclamation"></i> CNIC must be exactly 13 digits</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="sf-label" for="referrer_contact">Referrer Contact <span class="required-star">*</span></label>
+                                <input type="tel" name="referrer_contact" id="referrer_contact" class="form-control" value="{{ student.referrer_contact if student else '' }}" placeholder="11 digits">
+                                <div class="field-error" id="error_referrer_contact"><i class="fas fa-circle-exclamation"></i> Phone number must be exactly 11 digits</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status Information -->
+            <div class="sf-card">
+                <div class="sf-card-header" style="--sf-accent:#1e293b;--sf-accent-bg:#f1f5f9;">
+                    <div class="sf-card-icon"><i class="fas fa-toggle-on"></i></div>
+                    <div>
+                        <h5>Status Information</h5>
+                        <small>Enrollment status and internal notes</small>
+                    </div>
+                </div>
+                <div class="sf-card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input type="checkbox" name="is_khudi_school_student" id="is_khudi_school_student" class="form-check-input" {% if student and student.is_khudi_school_student %}checked{% endif %}>
+                                    <label class="form-check-label" for="is_khudi_school_student">Is Khudi School Student</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="sf-label" for="current_status">Current Status <span class="required-star">*</span></label>
+                                <select name="current_status" id="current_status" class="form-select">
+                                    <option value="Active" {% if not student or student.current_status == 'Active' %}selected{% endif %}>Active</option>
+                                    <option value="Inactive" {% if student and student.current_status == 'Inactive' %}selected{% endif %}>Inactive</option>
+                                </select>
+                                <div class="field-error" id="error_current_status"><i class="fas fa-circle-exclamation"></i> Please select status</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="sf-label" for="notes">Notes <span class="sf-optional-tag">Optional</span></label>
+                                <textarea name="notes" id="notes" class="form-control" rows="2">{{ student.notes if student else '' }}</textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ===================== DOCUMENTS MANAGER (full width) ===================== -->
+    <div class="sf-card" id="documentsSection">
+        <div class="sf-card-header" style="--sf-accent:#dc2626;--sf-accent-bg:#fef2f2;">
+            <div class="sf-card-icon"><i class="fas fa-folder-open"></i></div>
+            <div>
+                <h5>Student Documents</h5>
+                <small>One combined PDF containing all required supporting documents</small>
+            </div>
+        </div>
+        <div class="sf-card-body">
+
+            <!-- Required Documents Checklist (guidance only) -->
+            <div class="sf-doc-checklist-banner" id="docChecklistBanner">
+                <div class="sf-doc-checklist-summary">
+                    <div>
+                        <strong><span id="checklistCheckedCount">{{ checked_keys|length }}</span> / {{ checklist_items|length }}</strong>
+                        <span class="sf-hint mb-0">&nbsp;items marked as included</span>
+                    </div>
+                </div>
+                <p class="sf-hint mb-2" style="font-weight:500;">
+                    <i class="fas fa-clipboard-check"></i> Please tick everything included inside the PDF you're about to upload:
+                </p>
+                <ul class="sf-checklist" id="docChecklist" style="list-style:none;padding:0;margin:0;">
+                    {% for key, label, icon in checklist_items %}
+                    <li class="sf-checklist-item" style="padding:.35rem 0;">
+                        <label class="d-flex align-items-center gap-2 mb-0" style="cursor:pointer;font-weight:400;">
+                            <input type="checkbox"
+                                   class="form-check-input checklist-checkbox"
+                                   name="document_checklist"
+                                   value="{{ key }}"
+                                   {% if key in checked_keys %}checked{% endif %}
+                                   style="margin-top:0;">
+                            <i class="fas {{ icon }} text-muted" style="width:16px;"></i>
+                            <span class="doc-name">{{ label }}</span>
+                        </label>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <div class="sf-alert" style="margin-bottom:1rem;">
+                <i class="fas fa-circle-info"></i>
+                <span>Please combine all required documents into a single PDF before uploading.</span>
+            </div>
+
+            <!-- Single PDF upload -->
+            <div class="sf-doc-upload-panel" id="sharedUploadPanel">
+                <label class="sf-label" for="documents_pdf">Student Documents (PDF) <span class="sf-optional-tag">PDF only</span></label>
+                <div class="sf-doc-upload-drop is-enabled" id="pdfDropZone">
+                    <div class="sf-doc-drop-inner">
+                        <i class="fas fa-file-pdf"></i>
+                        <span id="pdfDropText">
+                            {% if student and student.documents_pdf %}
+                                Current file: {{ (student.documents_pdf.split('_', 1)[1] if '_' in student.documents_pdf else student.documents_pdf) }} &mdash; click or drag to replace
+                            {% else %}
+                                Click or drag the combined PDF here
+                            {% endif %}
+                        </span>
+                    </div>
+                    <input type="file" name="documents_pdf" id="documents_pdf" accept="application/pdf,.pdf">
+                </div>
+                <div class="sf-hint mt-2">
+                    <i class="fas fa-circle-info"></i> PDF only &middot; Max file size 50MB
+                    {% if student and student.documents_pdf %}
+                    &middot; <a href="/static/uploads/{{ student.documents_pdf }}" target="_blank" rel="noopener"><i class="fas fa-eye"></i> View current PDF</a>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if has_legacy_docs %}
+            <div class="mt-4">
+                <div class="sf-hint mb-2" style="font-weight:600;">
+                    <i class="fas fa-box-archive"></i> Previously uploaded documents (from before the combined-PDF system)
+                </div>
+                <div class="sf-doc-table-wrap">
+                    <table class="sf-doc-table">
+                        <thead>
+                            <tr>
+                                <th>Document</th>
+                                <th>File</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for doc in legacy_docs %}
+                            {% set doc_value = student[doc.field] %}
+                            {% if doc_value %}
+                            <tr>
+                                <td>{{ doc.label }}</td>
+                                <td class="sf-doc-filename">{{ (doc_value.split('_', 1)[1] if '_' in doc_value else doc_value) }}</td>
+                                <td>
+                                    <div class="sf-doc-actions">
+                                        <a href="/static/uploads/{{ doc_value }}" target="_blank" rel="noopener" class="btn btn-outline-primary" title="View"><i class="fas fa-eye"></i></a>
+                                        <a href="/static/uploads/{{ doc_value }}" download class="btn btn-outline-secondary" title="Download"><i class="fas fa-download"></i></a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+
+
+    <!-- ===================== SAVE / CANCEL ===================== -->
+    <div class="sf-footer-bar">
+        <div class="sf-footer-hint">
+            <i class="fas fa-shield-halved"></i> Your changes are saved only after you click Save Student.
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/admin/students" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Cancel
+            </a>
+            <button type="submit" class="btn btn-success" id="saveBtn">
+                <i class="fas fa-save"></i> Save Student
+                <span class="spinner-border spinner-border-sm d-none" id="loadingSpinner"></span>
+            </button>
+        </div>
+    </div>
+</form>
+
+</div><!-- /.sf-wrap -->
+
+<script>
+// ============================================================================
+// NOTE: Everything in this first block is UNCHANGED from the original
+// student_form.html — same IDs, same logic, same validation rules and same
+// submit behaviour. Only the markup around these elements was restyled.
+// ============================================================================
+
+// Hide all error messages initially
+document.querySelectorAll('.field-error').forEach(el => {
+    el.style.display = 'none';
+});
+
+// Clear error when user types in a field
+function clearErrorOnInput(inputId, errorId) {
+    const input = document.getElementById(inputId);
+    const error = document.getElementById(errorId);
+    if (input && error) {
+        input.addEventListener('input', function() {
+            error.style.display = 'none';
+            this.classList.remove('is-invalid');
+        });
+        input.addEventListener('change', function() {
+            error.style.display = 'none';
+            this.classList.remove('is-invalid');
+        });
+    }
+}
+
+// Clear errors for all fields
+clearErrorOnInput('b_form_id', 'error_b_form_id');
+clearErrorOnInput('full_name', 'error_full_name');
+clearErrorOnInput('gender', 'error_gender');
+clearErrorOnInput('date_of_birth', 'error_date_of_birth');
+clearErrorOnInput('address', 'error_address');
+clearErrorOnInput('father_name', 'error_father_name');
+clearErrorOnInput('father_cnic', 'error_father_cnic');
+clearErrorOnInput('mother_name', 'error_mother_name');
+clearErrorOnInput('mother_cnic', 'error_mother_cnic');
+clearErrorOnInput('mother_status', 'error_mother_status');
+clearErrorOnInput('guardian_name', 'error_guardian_name');
+clearErrorOnInput('guardian_cnic', 'error_guardian_cnic');
+clearErrorOnInput('guardian_contact', 'error_guardian_contact');
+clearErrorOnInput('admission_date', 'error_admission_date');
+clearErrorOnInput('joining_date', 'error_joining_date');
+clearErrorOnInput('class_at_joining', 'error_class_at_joining');
+clearErrorOnInput('current_class', 'error_current_class');
+clearErrorOnInput('reference_person', 'error_reference_person');
+clearErrorOnInput('reference_cnic', 'error_reference_cnic');
+clearErrorOnInput('referrer_contact', 'error_referrer_contact');
+clearErrorOnInput('current_status', 'error_current_status');
+
+// Show error function
+function showError(errorId, inputId = null) {
+    const error = document.getElementById(errorId);
+    if (error) {
+        error.style.display = 'flex';
+        if (inputId) {
+            const input = document.getElementById(inputId);
+            if (input) input.classList.add('is-invalid');
+        }
+    }
+}
+
+// Formatting functions
+document.getElementById('b_form_id')?.addEventListener('input', function() {
+    let value = this.value.replace(/\D/g, '');
+    if (value.length > 13) value = value.slice(0, 13);
+    this.value = value;
+});
+
+document.getElementById('guardian_contact')?.addEventListener('input', function() {
+    let value = this.value.replace(/\D/g, '');
+    if (value.length > 11) value = value.slice(0, 11);
+    this.value = value;
+});
+
+document.getElementById('referrer_contact')?.addEventListener('input', function() {
+    let value = this.value.replace(/\D/g, '');
+    if (value.length > 11) value = value.slice(0, 11);
+    this.value = value;
+});
+
+['father_cnic', 'mother_cnic', 'guardian_cnic', 'reference_cnic'].forEach(field => {
+    document.getElementById(field)?.addEventListener('input', function() {
+        let value = this.value.replace(/\D/g, '');
+        if (value.length > 13) value = value.slice(0, 13);
+        this.value = value;
+    });
+});
+
+// Form validation on submit
+document.getElementById('studentForm').addEventListener('submit', function(e) {
+    let isValid = true;
+
+    // Hide all errors first
+    document.querySelectorAll('.field-error').forEach(el => {
+        el.style.display = 'none';
+    });
+    document.querySelectorAll('.is-invalid').forEach(el => {
+        el.classList.remove('is-invalid');
+    });
+
+    // Validate B-Form (13 digits)
+    const bform = document.getElementById('b_form_id');
+    const bformValue = bform.value.replace(/\D/g, '');
+    if (bform.value && bformValue.length !== 13) {
+        showError('error_b_form_id', 'b_form_id');
+        isValid = false;
+    }
+
+    // Validate required fields
+    const requiredFields = [
+        { id: 'full_name', error: 'error_full_name' },
+        { id: 'gender', error: 'error_gender' },
+        { id: 'date_of_birth', error: 'error_date_of_birth' },
+        { id: 'address', error: 'error_address' },
+        { id: 'father_name', error: 'error_father_name' },
+        { id: 'mother_name', error: 'error_mother_name' },
+        { id: 'mother_status', error: 'error_mother_status' },
+        { id: 'guardian_name', error: 'error_guardian_name' },
+        { id: 'guardian_contact', error: 'error_guardian_contact' },
+        { id: 'admission_date', error: 'error_admission_date' },
+        { id: 'joining_date', error: 'error_joining_date' },
+        { id: 'class_at_joining', error: 'error_class_at_joining' },
+        { id: 'current_class', error: 'error_current_class' },
+        { id: 'reference_person', error: 'error_reference_person' },
+        { id: 'referrer_contact', error: 'error_referrer_contact' },
+        { id: 'current_status', error: 'error_current_status' }
+    ];
+
+    requiredFields.forEach(field => {
+        const input = document.getElementById(field.id);
+        if (!input.value.trim()) {
+            showError(field.error, field.id);
+            isValid = false;
+        }
+    });
+
+    // Validate phone numbers
+    const guardianPhone = document.getElementById('guardian_contact');
+    if (guardianPhone.value && guardianPhone.value.replace(/\D/g, '').length !== 11) {
+        showError('error_guardian_contact', 'guardian_contact');
+        isValid = false;
+    }
+
+    const referrerPhone = document.getElementById('referrer_contact');
+    if (referrerPhone.value && referrerPhone.value.replace(/\D/g, '').length !== 11) {
+        showError('error_referrer_contact', 'referrer_contact');
+        isValid = false;
+    }
+
+    // Validate CNICs
+    const cnicFields = [
+        { id: 'father_cnic', error: 'error_father_cnic' },
+        { id: 'mother_cnic', error: 'error_mother_cnic' },
+        { id: 'guardian_cnic', error: 'error_guardian_cnic' },
+        { id: 'reference_cnic', error: 'error_reference_cnic' }
+    ];
+
+    cnicFields.forEach(field => {
+        const input = document.getElementById(field.id);
+        if (input.value && input.value.replace(/\D/g, '').length !== 13) {
+            showError(field.error, field.id);
+            isValid = false;
+        }
+    });
+
+    if (!isValid) {
+        e.preventDefault();
+        // Scroll to first error
+        const firstError = document.querySelector('.field-error[style*="display: flex"], .field-error.show');
+        if (firstError) {
+            firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        return;
+    }
+
+    // Show loading spinner
+    const saveBtn = document.getElementById('saveBtn');
+    const spinner = document.getElementById('loadingSpinner');
+    const icon = saveBtn.querySelector('i');
+    spinner.classList.remove('d-none');
+    icon.style.display = 'none';
+    saveBtn.disabled = true;
+});
+
+// ============================================================================
+// NEW: Presentation-layer enhancements only (photo dropzone, live preview,
+// document manager grid, required-documents checklist). Nothing here changes
+// which fields get submitted under their original names, so backend logic,
+// routes and validation are fully preserved.
+// ============================================================================
+(function () {
+    const CURRENT_ADMIN_NAME = {{ (current_user.username if current_user.is_authenticated else '') | tojson }};
+
+    function formatFileSize(bytes) {
+        if (!bytes && bytes !== 0) return '';
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function todayLabel() {
+        const d = new Date();
+        return d.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    /* ---------------------------------------------------------------------
+       Student Photo widget: drag & drop, click-to-browse, preview,
+       replace and remove — all bound to the existing #picture input so the
+       field submitted to the backend is unchanged.
+    --------------------------------------------------------------------- */
+    (function initPhotoWidget() {
+        const zone = document.getElementById('photoDropZone');
+        const input = document.getElementById('picture');
+        const circle = document.getElementById('photoPreviewCircle');
+        const img = document.getElementById('photoPreviewImg');
+        const placeholderIcon = document.getElementById('photoPlaceholderIcon');
+        const selectedName = document.getElementById('photoSelectedName');
+        const replaceBtn = document.getElementById('photoReplaceBtn');
+        const removeBtn = document.getElementById('photoRemoveBtn');
+        const currentLabel = document.getElementById('photoCurrentLabel');
+        const removeHidden = document.getElementById('remove_picture');
+        if (!zone || !input) return;
+
+        const hasExistingPhoto = !!(img && img.getAttribute('src'));
+
+        function showPreview(file) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                if (placeholderIcon) placeholderIcon.style.display = 'none';
+                img.src = e.target.result;
+                img.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+            selectedName.textContent = file.name + ' (' + formatFileSize(file.size) + ')';
+            selectedName.style.display = 'block';
+            replaceBtn.style.display = 'inline-flex';
+            removeBtn.style.display = 'inline-flex';
+            if (currentLabel) currentLabel.style.display = 'none';
+        }
+
+        function resetToEmpty() {
+            input.value = '';
+            if (img) { img.src = ''; img.style.display = 'none'; }
+            if (placeholderIcon) placeholderIcon.style.display = 'block';
+            selectedName.style.display = 'none';
+            replaceBtn.style.display = 'none';
+            removeBtn.style.display = 'none';
+            if (removeHidden) removeHidden.value = '1';
+        }
+
+        input.addEventListener('change', function () {
+            if (input.files && input.files[0]) {
+                showPreview(input.files[0]);
+                if (removeHidden) removeHidden.value = '0';
+            }
+        });
+
+        zone.addEventListener('dragover', function (e) {
+            e.preventDefault();
+            zone.classList.add('is-dragover');
+        });
+        zone.addEventListener('dragleave', function () {
+            zone.classList.remove('is-dragover');
+        });
+        zone.addEventListener('drop', function (e) {
+            e.preventDefault();
+            zone.classList.remove('is-dragover');
+            const files = e.dataTransfer.files;
+            if (files && files.length) {
+                input.files = files;
+                showPreview(files[0]);
+                if (removeHidden) removeHidden.value = '0';
+            }
+        });
+
+        replaceBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            input.click();
+        });
+
+        removeBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            resetToEmpty();
+        });
+
+        if (hasExistingPhoto) {
+            replaceBtn.style.display = 'inline-flex';
+            removeBtn.style.display = 'inline-flex';
+        }
+    })();
+
+    /* ---------------------------------------------------------------------
+       Single combined-PDF upload for student documents, plus a live count
+       for the guidance checklist above it. The checklist is informational
+       only (per spec) — it does not block saving and does not inspect the
+       PDF's actual contents.
+    --------------------------------------------------------------------- */
+    (function initDocumentsPdfUpload() {
+        const dropZone = document.getElementById('pdfDropZone');
+        const input = document.getElementById('documents_pdf');
+        const dropText = document.getElementById('pdfDropText');
+        if (!dropZone || !input) return;
+
+        function showSelected(file) {
+            if (dropText) {
+                dropText.textContent = '✓ ' + file.name + ' (' + formatFileSize(file.size) + ') — ready to upload';
+            }
+        }
+
+        input.addEventListener('change', function () {
+            if (input.files && input.files[0]) {
+                showSelected(input.files[0]);
+            }
+        });
+
+        dropZone.addEventListener('dragover', function (e) {
+            e.preventDefault();
+            dropZone.classList.add('is-dragover');
+        });
+        dropZone.addEventListener('dragleave', function () {
+            dropZone.classList.remove('is-dragover');
+        });
+        dropZone.addEventListener('drop', function (e) {
+            e.preventDefault();
+            dropZone.classList.remove('is-dragover');
+            const files = e.dataTransfer.files;
+            if (files && files.length) {
+                input.files = files;
+                showSelected(files[0]);
+            }
+        });
+    })();
+
+    (function initChecklistCounter() {
+        const boxes = document.querySelectorAll('.checklist-checkbox');
+        const countEl = document.getElementById('checklistCheckedCount');
+        if (!boxes.length || !countEl) return;
+
+        function updateCount() {
+            let checked = 0;
+            boxes.forEach(b => { if (b.checked) checked += 1; });
+            countEl.textContent = checked;
+        }
+
+        boxes.forEach(b => b.addEventListener('change', updateCount));
+        updateCount();
+    })();
+})();
+</script>
+{% endblock %}

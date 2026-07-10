@@ -1,0 +1,64 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_page_title %}Dashboard{% endblock %}
+{% block admin_topbar_title %}Dashboard{% endblock %}
+{% block admin_topbar_subtitle %}<p class="admin-topbar-subtitle">Overview of your organization at a glance</p>{% endblock %}
+
+{% block admin_content %}
+<div class="row g-3 g-lg-4 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="admin-stat-card stat-users">
+            <div class="stat-icon"><i class="fas fa-users"></i></div>
+            <div class="stat-value">{{ total_users }}</div>
+            <p class="stat-label">Total Users</p>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="admin-stat-card stat-donations">
+            <div class="stat-icon"><i class="fas fa-hand-holding-usd"></i></div>
+            <div class="stat-value">{{ total_donations }}</div>
+            <p class="stat-label">Total Donations</p>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="admin-stat-card stat-volunteers">
+            <div class="stat-icon"><i class="fas fa-hands-helping"></i></div>
+            <div class="stat-value">{{ total_volunteers }}</div>
+            <p class="stat-label">Volunteers</p>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="admin-stat-card stat-posts">
+            <div class="stat-icon"><i class="fas fa-blog"></i></div>
+            <div class="stat-value">{{ total_posts }}</div>
+            <p class="stat-label">Blog Posts</p>
+        </div>
+    </div>
+</div>
+
+<h3 class="admin-panel-title">Recent Donations</h3>
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Amount</th>
+                <th>Donor</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for donation in recent_donations %}
+            <tr>
+                <td><strong>${{ "%.2f"|format(donation.amount) }}</strong></td>
+                <td>{% if donation.donor %}{{ donation.donor.username }}{% else %}Guest{% endif %}</td>
+                <td class="text-muted">{{ donation.created_at.strftime('%Y-%m-%d') }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="3" class="text-center text-muted py-4">No donations yet</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_content %}
+<h2>Staff Management</h2>
+<a href="/admin/staff/new" class="btn btn-success mb-3">+ Add Staff Member</a>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Position</th>
+            <th>Email</th>
+            <th>Order</th>
+            <th>Active</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for member in staff %}
+        <tr>
+            <td>{{ member.name }}</td>
+            <td>{{ member.position }}</td>
+            <td>{{ member.email }}</td>
+            <td>{{ member.order }}</td>
+            <td>{% if member.is_active %}✅{% else %}❌{% endif %}</td>
+            <td>
+                <a href="/admin/staff/edit/{{ member.id }}" class="btn btn-sm btn-primary">Edit</a>
+                <a href="/admin/staff/delete/{{ member.id }}" class="btn btn-sm btn-danger" onclick="return confirm('Delete?')">Delete</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

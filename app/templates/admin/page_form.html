@@ -1,0 +1,62 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_content %}
+<h2>{% if page %}Edit{% else %}Create New{% endif %} Page</h2>
+
+<form method="POST">
+    <div class="mb-3">
+        <label>Page Name (URL slug - no spaces)</label>
+        <input type="text" name="name" class="form-control" value="{{ page.name if page else '' }}" {% if page %}readonly{% endif %} required>
+        <small class="text-muted">Example: "donate", "about", "contact", "volunteer"</small>
+    </div>
+    
+    <div class="mb-3">
+        <label>Page Title</label>
+        <input type="text" name="title" class="form-control" value="{{ page.title if page else '' }}" required>
+    </div>
+    
+    <div class="mb-3">
+        <label>Page Content (HTML allowed)</label>
+        <textarea name="content" class="form-control" rows="15" required>{{ page.content if page else '' }}</textarea>
+        <small class="text-muted">You can use HTML tags for formatting</small>
+    </div>
+    
+    <div class="mb-3">
+        <label>Meta Description (for SEO)</label>
+        <textarea name="meta_description" class="form-control" rows="2">{{ page.meta_description if page else '' }}</textarea>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-4">
+            <div class="mb-3">
+                <label>Display Order</label>
+                <input type="number" name="order" class="form-control" value="{{ page.order if page else 0 }}">
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="mb-3 form-check mt-4">
+                <input type="checkbox" name="is_active" class="form-check-input" {% if not page or page.is_active %}checked{% endif %}>
+                <label class="form-check-label">Active (visible on website)</label>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="mb-3 form-check mt-4">
+                <input type="checkbox" name="show_in_menu" class="form-check-input" {% if not page or page.show_in_menu %}checked{% endif %}>
+                <label class="form-check-label">Show in Navigation Menu</label>
+            </div>
+        </div>
+    </div>
+    
+    <button type="submit" class="btn btn-success">Save Page</button>
+    <a href="admin/pages" class="btn btn-secondary">Cancel</a>
+</form>
+
+<hr>
+<h5>Tips:</h5>
+<ul>
+    <li>For Donation page: Add EasyPaisa/JazzCash account numbers in content</li>
+    <li>For About page: Add mission, vision, history</li>
+    <li>For Contact page: Add address, phone, email, Google Maps embed</li>
+    <li>Use <code>&lt;h1&gt;</code>, <code>&lt;p&gt;</code>, <code>&lt;ul&gt;</code> for formatting</li>
+</ul>
+{% endblock %}

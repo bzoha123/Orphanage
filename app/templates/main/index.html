@@ -1,0 +1,695 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+
+<!-- Hero Slider -->
+{% if sections.hero %}
+<div id="heroCarousel" class="carousel slide carousel-fade" >
+    <div class="carousel-inner">
+        {% if sliders %}
+            {% for slider in sliders %}
+            <div class="carousel-item {% if loop.index == 1 %}active{% endif %}">
+                <div class="slider-slide-wrapper">
+
+                    {% if slider.media_type == 'video' and slider.video_url %}
+                        <!-- VIDEO SLIDE -->
+                        <video class="slider-video" muted playsinline preload="auto">
+                            <source src="{{ slider.video_url }}" type="video/mp4">
+                        </video>
+                        <div class="slider-video-overlay"></div>
+
+                    {% elif slider.image_url %}
+                        <!-- IMAGE SLIDE -->
+                        <div class="slider-image-bg" style="background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('{{ slider.image_url }}');"></div>
+                    {% endif %}
+
+                    <!-- CAPTION — identical for both video and image -->
+                    <div class="slider-caption">
+                        <div class="text-center text-white" data-aos="fade-up">
+                            <h1 class="display-3 fw-bold">{{ slider.title }}</h1>
+                            <p class="lead">{{ slider.subtitle }}</p>
+                            <a href="{{ slider.button_link }}" class="btn btn-success btn-lg mx-2">{{ slider.button_text }}</a>
+                            <a href="/volunteer" class="btn btn-outline-light btn-lg mx-2">Volunteer</a>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <!-- DEFAULT SLIDE (no sliders in DB) -->
+            <div class="carousel-item active">
+                <div class="slider-slide-wrapper">
+                    <div class="slider-image-bg" style="background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?w=1200');"></div>
+                    <div class="slider-caption">
+                        <div class="text-center text-white" data-aos="fade-up">
+                            <h1 class="display-3 fw-bold">Give Hope to Orphaned Children</h1>
+                            <p class="lead">Your support can change a child's life forever</p>
+                            <a href="/donate" class="btn btn-success btn-lg mx-2">Donate Now</a>
+                            <a href="/volunteer" class="btn btn-outline-light btn-lg mx-2">Volunteer</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+    <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev">
+        <span class="carousel-control-prev-icon"></span>
+    </button>
+    <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next">
+        <span class="carousel-control-next-icon"></span>
+    </button>
+</div>
+{% endif %}
+
+
+<!-- Statistics Section -->
+<section class="py-5" style="background: #4CAF50;">
+    <div class="container">
+        <div class="row text-center text-white justify-content-center">
+            <div class="col-md-3 mb-3" data-aos="fade-up">
+                <i class="fas fa-child fa-3x float-animation"></i>
+                <h2 class="display-4 fw-bold">{{ total_students }}</h2>
+                <p>Children Cared For</p>
+            </div>
+            <div class="col-md-3 mb-3" data-aos="fade-up" data-aos-delay="100">
+                <i class="fas fa-user-graduate fa-3x float-animation"></i>
+                <h2 class="display-4 fw-bold">{{ active_students }}</h2>
+                <p>Active Students</p>
+            </div>
+            <div class="col-md-3 mb-3" data-aos="fade-up" data-aos-delay="200">
+                <i class="fas fa-users fa-3x float-animation"></i>
+                <h2 class="display-4 fw-bold">{{ total_volunteers }}</h2>
+                <p>Active Volunteers</p>
+            </div>
+            <div class="col-md-3 mb-3" data-aos="fade-up" data-aos-delay="300">
+                <i class="fas fa-calendar-alt fa-3x float-animation"></i>
+                <h2 class="display-4 fw-bold">{{ years_of_service }}</h2>
+                <p>Years of Service</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Dynamic Sections in Order from Admin Panel -->
+{% for section_name in ordered_sections %}
+    {% if sections[section_name] and section_name != 'hero' %}
+        
+{% if section_name == 'about' %}
+<div class="about">
+    <div class="container">
+        <div class="row align-items-center">
+
+            <div class="col-lg-6">
+                <div class="about-img"
+                     data-parallax="scroll"
+                     data-image-src="{{ url_for('static', filename='uploads/about.jfif') }}">
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="section-header">
+                    <p>Learn About Us</p>
+                    <h2>Our Orphanage</h2>
+                    <h3>a non-profit charity organization</h3>
+                </div>
+                <div class="about-tab">
+                    <!-- Bootstrap 5 tabs use data-bs-toggle and data-bs-target -->
+                    <ul class="nav nav-pills nav-justified" id="aboutTab" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" 
+                                    id="about-tab" 
+                                    data-bs-toggle="pill" 
+                                    data-bs-target="#tab-content-1" 
+                                    type="button" 
+                                    role="tab" 
+                                    aria-controls="tab-content-1" 
+                                    aria-selected="true">About</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" 
+                                    id="mission-tab" 
+                                    data-bs-toggle="pill" 
+                                    data-bs-target="#tab-content-2" 
+                                    type="button" 
+                                    role="tab" 
+                                    aria-controls="tab-content-2" 
+                                    aria-selected="false">Mission</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" 
+                                    id="vision-tab" 
+                                    data-bs-toggle="pill" 
+                                    data-bs-target="#tab-content-3" 
+                                    type="button" 
+                                    role="tab" 
+                                    aria-controls="tab-content-3" 
+                                    aria-selected="false">Vision</button>
+                        </li>
+                    </ul>
+                    
+                    <div class="tab-content" id="aboutTabContent">
+                        <div class="tab-pane fade show active" 
+                             id="tab-content-1" 
+                             role="tabpanel" 
+                             aria-labelledby="about-tab">
+                            <p>Our Orphanage, a registered charitable organization dedicated to creating a brighter
+                            and more equitable future for the underprivileged in our beloved province of Punjab, Pakistan.
+                            Our commitment to the welfare of our community, our unwavering spirit, and our unyielding
+                            determination have led us to become a registered entity with the Punjab Charity Board and
+                            the Registrar Office, Joint Commission Punjab.</p>
+                            <p>This milestone has allowed us to undertake a series of initiatives and projects, each
+                            with a shared vision of making a positive impact on the lives of those who need it the most.</p>
+                        </div>
+                        
+                        <div class="tab-pane fade" 
+                             id="tab-content-2" 
+                             role="tabpanel" 
+                             aria-labelledby="mission-tab">
+                            <p>Our Mission is to champion the well-being and resilience of humanity through a multi-faceted approach:</p>
+                            <p><strong>Orphan Care:</strong> To provide a nurturing home, quality education, and emotional support for orphans.</p>
+                            <p><strong>Disaster Management:</strong> To ensure swift and effective response in times of crisis.</p>
+                            <p><strong>Health Initiatives:</strong> To address health-related challenges by implementing sustainable programs.</p>
+                            <p><strong>Blood Donor Society:</strong> To cultivate a culture of voluntary blood donation.</p>
+                        </div>
+                        
+                        <div class="tab-pane fade" 
+                             id="tab-content-3" 
+                             role="tabpanel" 
+                             aria-labelledby="vision-tab">
+                            <p>Empowering Humanity, Enriching Lives: Our Vision is to be a Beacon of Compassion,
+                            Fostering Hope through Holistic Care for Orphans, Rapid Response in Disaster Management,
+                            Lifesaving Unity in our Blood Donor Society, and Addressing Health Challenges.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endif %}
+
+       {% if section_name == 'projects' %}
+<!-- Service Start -->
+<div class="service">
+    <div class="container">
+        <div class="section-header text-center">
+            <p>What We Do?</p>
+            <h2>We believe that we can save more lives with you</h2>
+        </div>
+        <div class="row">
+            {% if projects %}
+                {% for project in projects %}
+                <div class="col-lg-4 col-md-6">
+                    <div class="service-item">
+                        <!-- <div class="service-icon">
+                            <i class="{{ project.icon or 'flaticon-social-care' }}"></i>
+                        </div> -->
+                        <div class="service-icon">
+    <i class="{{ project.icon or 'fas fa-hands-helping' }}"></i>
+</div>
+                        <div class="service-text">
+                            <h3>{{ project.title }}</h3>
+                            <p>{{ project.description[:120] if project.description else '' }}{% if project.description and project.description|length > 120 %}...{% endif %}</p>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="col-12 text-center">
+                    <p>No projects available yet.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<!-- Service End -->
+{% endif %}
+
+      {% if section_name == 'team' %}
+<style>
+    /* Uniform team cards — keeps every card the same height whether the
+       member has a photo, a broken photo, or no photo at all. */
+    .team .team-item .team-img {
+        width: 100%;
+        height: 280px;
+        overflow: hidden;
+    }
+    .team .team-item .team-img img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .team .team-item .team-no-img {
+        width: 100%;
+        height: 280px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f0f0f0;
+        color: #bbb;
+        font-size: 64px;
+    }
+    .team .row {
+        display: flex;
+        flex-wrap: wrap;
+    }
+    .team .row > [class*="col-"] {
+        display: flex;
+        margin-bottom: 30px;
+    }
+    .team .team-item {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+</style>
+<div class="team">
+    <div class="container">
+        <div class="section-header text-center">
+            <p>Meet Our Team</p>
+            <h2>Awesome guys behind our charity activities</h2>
+        </div>
+
+        {% if staff_members %}
+            {% for chunk in staff_members | batch(4) %}
+            <div class="row">
+                {% for staff_member in chunk %}
+                <div class="col-lg-3 col-md-6">
+                    <div class="team-item">
+                        <div class="team-img">
+                            {% if staff_member.image %}
+                                <img src="/static/uploads/{{ staff_member.image }}"
+                                     alt="{{ staff_member.name }}"
+                                     onerror="this.onerror=null; this.parentNode.innerHTML='<div class=&quot;team-no-img&quot;><i class=&quot;fas fa-user&quot;></i></div>';">
+                            {% else %}
+                                <div class="team-no-img">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="team-text">
+                            <h2>{{ staff_member.name }}</h2>
+                            <p>{{ staff_member.position }}</p>
+                            <div class="team-social">
+                                {% if staff_member.email %}
+                                    <a href="mailto:{{ staff_member.email }}"><i class="fas fa-envelope"></i></a>
+                                {% endif %}
+                                {% if staff_member.twitter %}
+                                    <a href="{{ staff_member.twitter }}" target="_blank"><i class="fab fa-twitter"></i></a>
+                                {% endif %}
+                                {% if staff_member.facebook %}
+                                    <a href="{{ staff_member.facebook }}" target="_blank"><i class="fab fa-facebook-f"></i></a>
+                                {% endif %}
+                                {% if staff_member.instagram %}
+                                    <a href="{{ staff_member.instagram }}" target="_blank"><i class="fab fa-instagram"></i></a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="row">
+                <div class="col-12 text-center">
+                    <p>No team members added yet.</p>
+                </div>
+            </div>
+        {% endif %}
+
+    </div>
+</div>
+{% endif %}
+
+{% if section_name == 'donate' %}
+<div class="container">
+    <div class="donate" data-parallax="scroll" data-image-src="{{ url_for('static', filename='uploads/donate.jpg') }}">
+        <div class="row align-items-center">
+            <div class="col-lg-7">
+                <div class="donate-content">
+                    <div class="section-header">
+                        <p>Donate Now</p>
+                        <h2>Bank Account Detail</h2>
+                    </div>
+                    <div class="donate-text">
+                        <p>Bank Name : Samba Bank Ltd</p>
+                        <p>Account Title : IDARA-E-KHUDI</p>
+                        <p>Account # : 2001127619</p>
+                        <p>IBAN # : PK90SAMB0000002001127619</p>
+                        <p>Branch Code : 0496</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="donate-form">
+                    <form>
+                        <div>
+                            <button class="btn btn-custom" type="submit">Donate Now</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+      
+        {% if section_name == 'events' %}
+<!-- Event Start -->
+<div class="event">
+    <div class="container">
+        <div class="section-header text-center">
+            <p>Upcoming Events</p>
+            <h2>Be ready for our upcoming charity events</h2>
+        </div>
+
+        {% if featured_events %}
+
+        <!-- First 2 upcoming events — 2 column grid -->
+        <div class="row">
+            {% for event in featured_events %}
+            <div class="col-lg-6">
+                <div class="event-item">
+                    {% if event.image %}
+                        <img src="/static/uploads/{{ event.image }}" alt="{{ event.title }}">
+                    {% else %}
+                        <div class="event-no-img">
+                            <i class="fa fa-calendar-alt"></i>
+                        </div>
+                    {% endif %}
+                    <div class="event-content">
+                        <div class="event-meta">
+                            <p><i class="fa fa-calendar-alt"></i>{{ event.date.strftime('%d %b %Y') }}</p>
+                            <p><i class="fa fa-map-marker-alt"></i>{{ event.location or 'TBA' }}</p>
+                            {% if event.max_participants %}
+                            <p><i class="fa fa-users"></i>{{ event.max_participants }} seats</p>
+                            {% endif %}
+                        </div>
+                        <div class="event-text">
+                            <h3>{{ event.title }}</h3>
+                            <p>{{ event.description[:120] if event.description else '' }}{% if event.description and event.description|length > 120 %}...{% endif %}</p>
+                            <a class="btn btn-custom" href="{{ url_for('main.volunteer') }}">Join Now</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+     
+
+        {% else %}
+        <!-- No upcoming events fallback -->
+        <div class="row">
+            <div class="col-12 text-center event-empty">
+                <i class="fa fa-calendar-times"></i>
+                <h4>No Upcoming Events</h4>
+                <p>Check back soon for our next charity events.</p>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+<!-- Event End -->
+{% endif %}
+
+        {% if section_name == 'blog' %}
+        <section class="py-5">
+            <div class="container">
+                <h2 class="text-center mb-5" data-aos="fade-up">Latest Stories</h2>
+                <div class="row">
+                    {% if latest_posts %}
+                        {% for post in latest_posts %}
+                        <div class="col-md-4 mb-4" data-aos="fade-up" data-aos-delay="{{ loop.index * 100 }}">
+                            <div class="card h-100 shadow border-0">
+                                <div class="card-body">
+                                    <h5 class="card-title text-success">{{ post.title }}</h5>
+                                    <p class="text-muted small">
+                                        <i class="fas fa-user"></i> {{ post.author }} | 
+                                        <i class="fas fa-calendar"></i> {{ post.created_at.strftime('%B %d, %Y') }}
+                                    </p>
+                                    <p class="card-text">{{ post.excerpt or post.content[:100] }}...</p>
+                                    <a href="/blog/{{ post.id }}" class="btn btn-sm btn-outline-success">Read More →</a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="col-12 text-center"><p>No blog posts yet. Check back soon!</p></div>
+                    {% endif %}
+                </div>
+                <div class="text-center mt-4">
+                    <a href="/blog" class="btn btn-success">View All Posts →</a>
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+    {% if section_name == 'gallery' %}
+<section class="py-5 bg-light">
+    <div class="container">
+        <h2 class="text-center mb-5" data-aos="fade-up">Our Gallery</h2>
+        <div class="row">
+            {% if gallery_images %}
+                {% for image in gallery_images %}
+                <div class="col-md-4 col-sm-6 mb-4" data-aos="fade-up" data-aos-delay="{{ loop.index * 100 }}">
+                    <div class="card shadow border-0 gallery-item" style="cursor:pointer;">
+                        {% if image.image_link %}
+                            <a href="{{ image.image_link }}" target="_blank" onclick="event.stopPropagation();">
+                                <img src="{{ image.image_src }}" class="card-img-top" style="height:250px;object-fit:cover;" alt="{{ image.title or 'Gallery Image' }}">
+                            </a>
+                        {% else %}
+                            <img src="{{ image.image_src }}" class="card-img-top" style="height:250px;object-fit:cover;" alt="{{ image.title or 'Gallery Image' }}">
+                        {% endif %}
+                        <div class="card-body">
+                            <p class="card-text text-center small">
+                                {{ image.title or 'Memories from our home' }}
+                                {% if image.image_link %}
+                                    <br><i class="fas fa-external-link-alt"></i> <small>Click image to visit</small>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="col-12 text-center py-5">
+                    <i class="fas fa-images fa-3x text-muted mb-3"></i>
+                    <p>No images yet. Check back soon!</p>
+                </div>
+            {% endif %}
+        </div>
+        <div class="text-center mt-4">
+            <a href="/gallery" class="btn btn-success">View Full Gallery →</a>
+        </div>
+    </div>
+</section>
+
+<!-- Lightbox for gallery images -->
+<script>
+document.querySelectorAll('.gallery-item').forEach(item => {
+    item.addEventListener('click', function(e) {
+        // Don't open lightbox if clicking on a link
+        if (e.target.closest('a')) {
+            return;
+        }
+        
+        const img = this.querySelector('img');
+        const title = this.querySelector('.card-text')?.textContent?.trim() || 'Gallery Image';
+        
+        if (img) {
+            // Create lightbox
+            const lightbox = document.createElement('div');
+            lightbox.id = 'gallery-lightbox';
+            lightbox.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;';
+            lightbox.innerHTML = `
+                <img src="${img.src}" style="max-width:90%;max-height:80%;object-fit:contain;border-radius:5px;">
+                <p style="color:white;margin-top:15px;font-size:18px;text-align:center;padding:0 20px;">${title}</p>
+                <button style="position:absolute;top:20px;right:20px;background:rgba(255,255,255,0.2);border:none;color:white;font-size:24px;width:40px;height:40px;border-radius:50%;cursor:pointer;transition:background 0.3s;">✕</button>
+            `;
+            
+            // Hover effect on close button
+            const closeBtn = lightbox.querySelector('button');
+            closeBtn.addEventListener('mouseenter', () => {
+                closeBtn.style.background = 'rgba(255,255,255,0.4)';
+            });
+            closeBtn.addEventListener('mouseleave', () => {
+                closeBtn.style.background = 'rgba(255,255,255,0.2)';
+            });
+            
+            // Close on click
+            lightbox.addEventListener('click', function(e) {
+                if (e.target === lightbox || e.target.tagName === 'BUTTON') {
+                    lightbox.remove();
+                    document.removeEventListener('keydown', escHandler);
+                }
+            });
+            
+            // Close on Escape key
+            function escHandler(e) {
+                if (e.key === 'Escape') {
+                    lightbox.remove();
+                    document.removeEventListener('keydown', escHandler);
+                }
+            }
+            document.addEventListener('keydown', escHandler);
+            
+            document.body.appendChild(lightbox);
+        }
+    });
+});
+</script>
+
+<style>
+    .gallery-item {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        overflow: hidden;
+    }
+    .gallery-item:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.15) !important;
+    }
+    .gallery-item img {
+        transition: transform 0.3s ease;
+    }
+    .gallery-item:hover img {
+        transform: scale(1.05);
+    }
+    .gallery-item a {
+        display: block;
+        overflow: hidden;
+    }
+</style>
+{% endif %}
+
+   {% if section_name == 'testimonials' %}
+<!-- Testimonial Start -->
+<div class="testimonial">
+    <div class="container">
+        <div class="section-header text-center">
+            <p>Testimonial</p>
+            <h2>What people are talking about our charity activities</h2>
+        </div>
+
+        {% if testimonials %}
+        <div class="owl-carousel testimonials-carousel">
+            {% for test in testimonials %}
+            <div class="testimonial-item">
+                <div class="testimonial-profile">
+                    {% if test.image %}
+                        <img src="/static/uploads/{{ test.image }}" alt="{{ test.name }}">
+                    {% else %}
+                        <div class="testimonial-no-img">
+                            <i class="fas fa-user"></i>
+                        </div>
+                    {% endif %}
+                    <div class="testimonial-name">
+                        <h3>{{ test.name }}</h3>
+                        <p>{{ test.role or 'Supporter' }}</p>
+                    </div>
+                </div>
+                <div class="testimonial-text">
+                    <p>{{ test.content }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center">
+            <p>No testimonials yet.</p>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+<!-- Testimonial End -->
+{% endif %}
+
+{% if section_name == 'contact' %}
+<!-- Contact Start -->
+<div class="contact">
+    <div class="container">
+        <div class="section-header text-center">
+            <p>Get In Touch</p>
+            <h2>Contact for any query</h2>
+        </div>
+        <div class="contact-img">
+            <img src="{{ url_for('static', filename='uploads/contact.jpg') }}" alt="Contact Image">
+        </div>
+        <div class="contact-form">
+            <!-- Flash messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="close" data-dismiss="alert">&times;</button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div id="success"></div>
+            <form name="sentMessage" id="contactForm" method="POST" action="{{ url_for('main.contact_submit') }}" novalidate>
+                {{ contact_form.hidden_tag() if contact_form is defined }}
+                <div class="control-group">
+                    <input type="text" class="form-control" name="name" id="name"
+                           placeholder="Your Name" required
+                           data-validation-required-message="Please enter your name">
+                    <p class="help-block text-danger"></p>
+                </div>
+                <div class="control-group">
+                    <input type="email" class="form-control" name="email" id="email"
+                           placeholder="Your Email" required
+                           data-validation-required-message="Please enter your email">
+                    <p class="help-block text-danger"></p>
+                </div>
+                <div class="control-group">
+                    <input type="text" class="form-control" name="subject" id="subject"
+                           placeholder="Subject" required
+                           data-validation-required-message="Please enter a subject">
+                    <p class="help-block text-danger"></p>
+                </div>
+                <div class="control-group">
+                    <textarea class="form-control" name="message" id="message"
+                              placeholder="Message" required
+                              data-validation-required-message="Please enter your message"></textarea>
+                    <p class="help-block text-danger"></p>
+                </div>
+                <div>
+                    <button class="btn btn-custom" type="submit" id="sendMessageButton">Send Message</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<!-- Contact End -->
+{% endif %}
+
+
+        {% if section_name == 'cta' %}
+        <section class="py-5" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+            <div class="container text-center text-white" data-aos="zoom-in">
+                <h2 class="display-5">Make a Difference Today</h2>
+                <p class="lead">Your donation, no matter the size, can help transform a child's life</p>
+                <a href="/donate" class="btn btn-light btn-lg mx-2">Donate Now</a>
+                <a href="/volunteer" class="btn btn-outline-light btn-lg mx-2">Become a Volunteer</a>
+            </div>
+        </section>
+        {% endif %}
+
+    {% endif %}
+{% endfor %}
+
+{% endblock %}
+{% block extra_js %}
+
+
+{% endblock %}

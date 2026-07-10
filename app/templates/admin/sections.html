@@ -1,0 +1,90 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_content %}
+<h2>Landing Page Manager</h2>
+<p>Control which sections appear on the homepage. Use arrows to reorder, buttons to show/hide.</p>
+
+<div class="alert alert-info">
+    <i class="fas fa-info-circle"></i> 
+    <strong>Note:</strong> 
+    <ul class="mb-0 mt-2">
+        <li><strong>Hero Slider</strong> - Always appears FIRST on the homepage</li>
+        <li><strong>Statistics Counter</strong> - Always appears SECOND on the homepage (not shown here)</li>
+        <li><strong>Other sections</strong> can be reordered using the ↑ ↓ arrows</li>
+    </ul>
+</div>
+
+<a href="/admin/section/new" class="btn btn-success mb-3">+ Add New Section</a>
+
+{% if sections %}
+<div class="table-responsive">
+    <table class="table table-bordered table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th style="width: 120px;">Reorder</th>
+                <th>Section Name</th>
+                <th>Display Title</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for section in sections %}
+            <tr>
+                <td class="text-center">
+                    {% if section.name == 'hero' %}
+                        <span class="text-primary">
+                            <i class="fas fa-star"></i> Fixed
+                        </span>
+                    {% else %}
+                        <div class="btn-group btn-group-sm" role="group">
+                            <a href="/admin/section/order/up/{{ section.id }}" class="btn btn-outline-success" title="Move Up">
+                                <i class="fas fa-arrow-up"></i>
+                            </a>
+                            <span class="btn btn-light disabled" style="min-width: 45px;">{{ section.order }}</span>
+                            <a href="/admin/section/order/down/{{ section.id }}" class="btn btn-outline-success" title="Move Down">
+                                <i class="fas fa-arrow-down"></i>
+                            </a>
+                        </div>
+                    {% endif %}
+                </td>
+                <td>
+                    <code>{{ section.name }}</code>
+                    {% if section.name == 'hero' %}
+                        <span class="badge bg-primary ms-2">Always First</span>
+                    {% endif %}
+                </td>
+                <td><strong>{{ section.title }}</strong></td>
+                <td>
+                    {% if section.is_active %}
+                        <span class="badge bg-success">Visible</span>
+                    {% else %}
+                        <span class="badge bg-danger">Hidden</span>
+                    {% endif %}
+                </td>
+                <td class="text-nowrap">
+                    <a href="/admin/section/edit/{{ section.id }}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-edit"></i> Edit
+                    </a>
+                    <a href="/admin/section/toggle/{{ section.id }}" class="btn btn-sm {% if section.is_active %}btn-warning{% else %}btn-success{% endif %}">
+                        {% if section.is_active %}
+                            <i class="fas fa-eye-slash"></i> Hide
+                        {% else %}
+                            <i class="fas fa-eye"></i> Show
+                        {% endif %}
+                    </a>
+                    <a href="/admin/section/delete/{{ section.id }}" class="btn btn-sm btn-danger" onclick="return confirm('Delete this section?')">
+                        <i class="fas fa-trash"></i> Delete
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info">
+    No sections found. Click "Add New Section" to create one.
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,247 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_content %}
+<h2>{% if slider %}Edit{% else %}Add New{% endif %} Slider</h2>
+
+<form method="POST" enctype="multipart/form-data" id="sliderForm">
+    <div class="card">
+        <div class="card-body">
+            <!-- Title -->
+            <div class="mb-3">
+                <label>Slide Title <span class="text-danger">*</span></label>
+                <input type="text" name="title" class="form-control" value="{{ slider.title if slider else '' }}" required>
+            </div>
+            
+            <!-- Subtitle -->
+            <div class="mb-3">
+                <label>Subtitle</label>
+                <textarea name="subtitle" class="form-control" rows="2">{{ slider.subtitle if slider else '' }}</textarea>
+            </div>
+            
+            <!-- Button Settings -->
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label>Button Text</label>
+                        <input type="text" name="button_text" class="form-control" value="{{ slider.button_text if slider else 'Learn More' }}">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label>Button Link</label>
+                        <input type="text" name="button_link" class="form-control" value="{{ slider.button_link if slider else '/donate' }}">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Media Type Selection -->
+            <div class="mb-3">
+                <label>Media Type <span class="text-danger">*</span></label>
+                <select name="media_type" id="media_type" class="form-control" required>
+                    <option value="image" {% if slider and slider.media_type == 'image' %}selected{% endif %}>Image (JPG, PNG, GIF, WEBP)</option>
+                    <option value="video" {% if slider and slider.media_type == 'video' %}selected{% endif %}>Video (MP4 only, max 10 sec, no audio)</option>
+                </select>
+            </div>
+            
+            <!-- Image Upload Section -->
+            <div id="image_section">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> 
+                    <strong>Image Requirements:</strong><br>
+                    • Minimum size: 1920 x 1080 pixels (16:9 ratio)<br>
+                    • Allowed formats: JPG, PNG, GIF, WEBP<br>
+                    • Max file size: 5MB
+                </div>
+                
+                <div class="mb-3">
+                    <label>Background Image</label>
+                    <input type="file" name="image" id="image_input" class="form-control" accept="image/*">
+                    <small class="text-danger">Required size: 1920 x 1080 pixels</small><br>
+                    <small class="text-muted">Max 5MB. Allowed: JPG, PNG, GIF, WEBP</small>
+                    {% if slider and slider.image_url %}
+                        <div class="mt-2">
+                            <img src="{{ slider.image_url }}" style="height: 80px; border-radius: 5px;">
+                            <small class="text-success">Current image</small>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Video Upload Section -->
+            <div id="video_section" style="display: none;">
+                <div class="alert alert-warning">
+                    <i class="fas fa-video"></i> 
+                    <strong>Video Requirements:</strong><br>
+                    • Duration: Maximum 10 seconds<br>
+                    • Format: MP4 only (H.264 codec recommended)<br>
+                    • Audio: Should be silent or will be muted<br>
+                    • Size: Keep under 10MB for fast loading<br>
+                    • Resolution: 1920 x 1080 recommended
+                </div>
+                
+                <div class="mb-3">
+                    <label>Background Video (MP4 only)</label>
+                    <input type="file" name="video" id="video_input" class="form-control" accept="video/mp4">
+                    <small class="text-danger">⚠️ Video must be less than 10 seconds</small><br>
+                    <small class="text-muted">Recommended: 1920x1080, H.264 codec, silent or will be muted</small>
+                    {% if slider and slider.video_url %}
+                        <div class="mt-2">
+                            <video src="{{ slider.video_url }}" style="height: 100px; border-radius: 5px;" controls muted></video>
+                            <small class="text-success">Current video</small>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Order -->
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label>Display Order</label>
+                        <input type="number" name="order" class="form-control" value="{{ slider.order if slider else 0 }}">
+                        <small>Lower numbers appear first</small>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3 form-check mt-4">
+                        <input type="checkbox" name="is_active" class="form-check-input" {% if not slider or slider.is_active %}checked{% endif %}>
+                        <label class="form-check-label">Active (show on homepage)</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card-footer">
+            <button type="submit" class="btn btn-success" id="saveBtn">
+                <i class="fas fa-save"></i> Save Slider
+                <span class="spinner-border spinner-border-sm d-none" id="loadingSpinner"></span>
+            </button>
+            <a href="/admin/sliders" class="btn btn-secondary">Cancel</a>
+        </div>
+    </div>
+</form>
+
+<script>
+// Toggle between image and video sections
+document.getElementById('media_type').addEventListener('change', function() {
+    const imageSection = document.getElementById('image_section');
+    const videoSection = document.getElementById('video_section');
+    
+    if (this.value === 'image') {
+        imageSection.style.display = 'block';
+        videoSection.style.display = 'none';
+        document.getElementById('video_input').required = false;
+        document.getElementById('image_input').required = true;
+    } else {
+        imageSection.style.display = 'none';
+        videoSection.style.display = 'block';
+        document.getElementById('image_input').required = false;
+        document.getElementById('video_input').required = true;
+    }
+});
+
+// Image preview and validation
+document.getElementById('image_input')?.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        // Check file size (max 5MB)
+        if (file.size > 5 * 1024 * 1024) {
+            alert('❌ Image file is too large! Maximum size is 5MB.');
+            this.value = '';
+            return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const img = new Image();
+            img.onload = function() {
+                const width = img.width;
+                const height = img.height;
+                if (width < 1920 || height < 1080) {
+                    alert(`⚠️ Image size is ${width}x${height}px.\nMinimum required size is 1920x1080px.\nPlease upload a larger image.`);
+                    document.getElementById('image_input').value = '';
+                } else {
+                    console.log(`✅ Image accepted: ${width}x${height}px`);
+                }
+            };
+            img.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+// Video validation (duration, size, audio check)
+document.getElementById('video_input')?.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        // Check file size (max 10MB)
+        if (file.size > 10 * 1024 * 1024) {
+            alert('❌ Video file is too large! Maximum size is 10MB.');
+            this.value = '';
+            return;
+        }
+        
+        // Check file extension
+        if (!file.name.toLowerCase().endsWith('.mp4')) {
+            alert('❌ Only MP4 video format is allowed.');
+            this.value = '';
+            return;
+        }
+        
+        const videoURL = URL.createObjectURL(file);
+        const tempVideo = document.createElement('video');
+        tempVideo.preload = 'metadata';
+        tempVideo.onloadedmetadata = function() {
+            URL.revokeObjectURL(videoURL);
+            const duration = tempVideo.duration;
+            
+            if (duration > 10) {
+                alert(`❌ Video duration is ${duration.toFixed(1)} seconds.\nMaximum allowed is 10 seconds.\nPlease choose a shorter video.`);
+                document.getElementById('video_input').value = '';
+            } else {
+                console.log(`✅ Video accepted: ${duration.toFixed(1)} seconds`);
+                
+                // Check if video has audio (optional warning)
+                if (tempVideo.mozHasAudio !== undefined && tempVideo.mozHasAudio) {
+                    console.log('Note: Video has audio - it will be muted on the website');
+                }
+            }
+        };
+        tempVideo.src = videoURL;
+    }
+});
+
+// Form submission with loading spinner
+document.getElementById('sliderForm').addEventListener('submit', function(e) {
+    const saveBtn = document.getElementById('saveBtn');
+    const spinner = document.getElementById('loadingSpinner');
+    const submitIcon = saveBtn.querySelector('i');
+    
+    // Show spinner and disable button
+    spinner.classList.remove('d-none');
+    submitIcon.style.display = 'none';
+    saveBtn.disabled = true;
+    
+    // Form will submit normally
+});
+
+// Set initial state on page load
+document.addEventListener('DOMContentLoaded', function() {
+    const mediaType = document.getElementById('media_type').value;
+    if (mediaType === 'video') {
+        document.getElementById('image_section').style.display = 'none';
+        document.getElementById('video_section').style.display = 'block';
+    } else {
+        document.getElementById('image_section').style.display = 'block';
+        document.getElementById('video_section').style.display = 'none';
+    }
+});
+</script>
+
+<style>
+.alert-info, .alert-warning {
+    border-radius: 10px;
+    margin-bottom: 15px;
+}
+</style>
+{% endblock %}

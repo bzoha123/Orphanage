@@ -1,0 +1,547 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">
+        <i class="fas fa-project-diagram me-2" style="color:#FDBE33;"></i>
+        {% if project %}Edit{% else %}Create New{% endif %} Project
+    </h2>
+    <a href="{{ url_for('admin.projects') }}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Back
+    </a>
+</div>
+
+<form method="POST" enctype="multipart/form-data" id="projectForm">
+
+    <!-- Project Details -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header text-white" style="background:#20212B;">
+            <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Project Details</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Project Title <span class="text-danger">*</span></label>
+                        <input type="text" name="title" class="form-control form-control-lg"
+                               value="{{ project.title if project else '' }}" placeholder="e.g. Orphan Care Program" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Subtitle</label>
+                        <input type="text" name="subtitle" class="form-control"
+                               value="{{ project.subtitle if project else '' }}" placeholder="A brief tagline">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Short Description</label>
+                        <textarea name="description" class="form-control" rows="2"
+                                  placeholder="Shown on homepage project card">{{ project.description if project else '' }}</textarea>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Status</label>
+                        <select name="status" class="form-select">
+                            <option value="active" {% if not project or project.status == 'active' %}selected{% endif %}>Active</option>
+                            <option value="inactive" {% if project and project.status == 'inactive' %}selected{% endif %}>Inactive</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Icon</label>
+                        <input type="hidden" name="icon" id="selectedIcon" value="{{ project.icon if project else 'fas fa-hands-helping' }}">
+
+                        <!-- Selected preview -->
+                        <div class="d-flex align-items-center gap-2 mb-2 p-2 border rounded" style="background:#f8f9fa;">
+                            <i id="iconPreview" class="{{ project.icon if project else 'fas fa-hands-helping' }}" style="font-size:22px; color:#FDBE33; width:28px; text-align:center;"></i>
+                            <span id="iconLabel" class="small text-muted">{{ project.icon if project else 'fas fa-hands-helping' }}</span>
+                        </div>
+
+                        <!-- Icon grid -->
+                        <div id="iconGrid" style="display:grid; grid-template-columns:repeat(6,1fr); gap:5px; max-height:210px; overflow-y:auto; border:1px solid #dee2e6; border-radius:6px; padding:8px; background:#fff;"></div>
+                        <small class="text-muted">Click an icon to select it.</small>
+                    </div>
+                </div>
+            </div>
+            <div class="row mt-2">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Banner Image <small class="text-muted">(top of project page)</small></label>
+                    {% if project and project.banner_image %}
+                    <img src="/static/uploads/{{ project.banner_image }}" class="img-thumbnail d-block mb-2" style="max-height:80px;">
+                    {% endif %}
+                    <input type="file" name="banner_image" class="form-control" accept="image/*">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Card Image <small class="text-muted">(homepage grid)</small></label>
+                    {% if project and project.image %}
+                    <img src="/static/uploads/{{ project.image }}" class="img-thumbnail d-block mb-2" style="max-height:80px;">
+                    {% endif %}
+                    <input type="file" name="image" class="form-control" accept="image/*">
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Sections Builder -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header text-white d-flex justify-content-between align-items-center" style="background:#20212B;">
+            <h5 class="mb-0"><i class="fas fa-layer-group me-2"></i>Content Sections</h5>
+            <button type="button" class="btn btn-warning btn-sm fw-bold" id="openModalBtn">
+                <i class="fas fa-plus me-1"></i> Add Section
+            </button>
+        </div>
+        <div class="card-body">
+            <p class="text-muted small mb-3">Add content and image sections in any order. They appear on the project page exactly as listed here.</p>
+
+            <div id="sectionsList">
+                <div id="emptySectionsMsg" class="text-center py-4 text-muted {% if project and project.sections.count() > 0 %}d-none{% endif %}">
+                    <i class="fas fa-layer-group fa-2x mb-2 d-block opacity-25"></i>
+                    <p>No sections yet. Click <strong>Add Section</strong> above to begin.</p>
+                </div>
+
+                {% if project %}
+                    {% for s in project.sections.all() %}
+                    <div class="section-card card mb-2 border-0 shadow-sm">
+                        <div class="card-header d-flex justify-content-between align-items-center py-2"
+                             style="background:{% if s.section_type == 'content' %}#e8f4fd{% else %}#e8fdf0{% endif %};">
+                            <div>
+                                <span class="badge {% if s.section_type == 'content' %}bg-primary{% else %}bg-success{% endif %} me-2">
+                                    {% if s.section_type == 'content' %}📝 Content{% else %}🖼️ Image{% endif %}
+                                </span>
+                                <span class="fw-semibold small">{{ s.title or s.image_caption or 'Section ' ~ loop.index }}</span>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeSection(this)">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                        <div class="card-body py-2">
+                            <input type="hidden" name="section_id_{{ loop.index }}" value="{{ s.id }}">
+                            <input type="hidden" name="section_type_{{ loop.index }}" value="{{ s.section_type }}">
+                            <input type="hidden" name="section_title_{{ loop.index }}" value="{{ s.title or '' }}">
+                            <input type="hidden" name="section_content_{{ loop.index }}" value="{{ s.content or '' }}">
+                            <input type="hidden" name="section_caption_{{ loop.index }}" value="{{ s.image_caption or '' }}">
+                            {% if s.section_type == 'content' %}
+                                <small class="text-muted">{{ (s.content or '')|striptags|truncate(100) }}</small>
+                            {% else %}
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if s.image %}<img src="/static/uploads/{{ s.image }}" style="max-height:50px; border-radius:3px;">{% endif %}
+                                    <small class="text-muted">{{ s.image_caption or 'No caption' }}</small>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            <div class="text-center mt-3">
+                <button type="button" class="btn btn-outline-success btn-sm" id="openModalBtn2">
+                    <i class="fas fa-plus me-1"></i> Add Another Section
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-3 mb-5">
+        <button type="submit" class="btn btn-lg text-dark px-5 fw-bold" style="background:#FDBE33; border:none;">
+            <i class="fas fa-save me-2"></i>Save Project
+        </button>
+        <a href="{{ url_for('admin.projects') }}" class="btn btn-lg btn-outline-secondary px-4">Cancel</a>
+    </div>
+
+</form>
+
+
+<!-- ══════════ MODAL ══════════ -->
+<div id="sectionModal" style="
+    display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+    background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center;">
+    <div style="background:#fff; width:90%; max-width:650px; border-radius:8px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.3);">
+
+        <!-- Modal Header -->
+        <div style="background:#20212B; color:#fff; padding:16px 20px; display:flex; justify-content:space-between; align-items:center;">
+            <h5 style="margin:0;" id="modalTitle"><i class="fas fa-plus-circle me-2"></i>Add New Section</h5>
+            <button onclick="closeModal()" style="background:none; border:none; color:#fff; font-size:22px; cursor:pointer; line-height:1;">&times;</button>
+        </div>
+
+        <!-- Modal Body -->
+        <div style="padding:24px; max-height:75vh; overflow-y:auto;">
+
+            <!-- Step 1: Choose type -->
+            <div id="step1">
+                <p class="text-muted mb-3">Choose the type of section to add:</p>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div onclick="selectType('content')" style="border:2px solid #0d6efd; border-radius:8px; padding:24px; text-align:center; cursor:pointer; transition:.2s;"
+                             onmouseover="this.style.background='#e8f4fd'" onmouseout="this.style.background='#fff'">
+                            <i class="fas fa-align-left fa-2x text-primary mb-2 d-block"></i>
+                            <strong class="text-primary">Content Section</strong>
+                            <p class="text-muted small mb-0 mt-1">Text, headings, lists, HTML</p>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div onclick="selectType('image')" style="border:2px solid #198754; border-radius:8px; padding:24px; text-align:center; cursor:pointer; transition:.2s;"
+                             onmouseover="this.style.background='#e8fdf0'" onmouseout="this.style.background='#fff'">
+                            <i class="fas fa-image fa-2x text-success mb-2 d-block"></i>
+                            <strong class="text-success">Image Section</strong>
+                            <p class="text-muted small mb-0 mt-1">Upload photo + caption</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2a: Content form -->
+            <div id="stepContent" style="display:none;">
+                <div class="d-flex align-items-center mb-3">
+                    <button onclick="backToStep1()" class="btn btn-sm btn-outline-secondary me-2">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <h6 class="mb-0 text-primary"><i class="fas fa-align-left me-2"></i>Content Section</h6>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Section Title <small class="text-muted">(optional)</small></label>
+                    <input type="text" id="inputTitle" class="form-control" placeholder="e.g. Our Approach, Key Objectives...">
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label fw-semibold">Content <span class="text-danger">*</span></label>
+                    <!-- Formatting toolbar -->
+                    <div style="border:1px solid #dee2e6; border-bottom:none; border-radius:4px 4px 0 0; padding:6px 8px; background:#f8f9fa; display:flex; flex-wrap:wrap; gap:4px;">
+                        <button type="button" onclick="fmt('bold')" class="btn btn-sm btn-outline-secondary" style="font-weight:bold; min-width:32px;">B</button>
+                        <button type="button" onclick="fmt('italic')" class="btn btn-sm btn-outline-secondary" style="font-style:italic; min-width:32px;">I</button>
+                        <button type="button" onclick="fmt('underline')" class="btn btn-sm btn-outline-secondary" style="text-decoration:underline; min-width:32px;">U</button>
+                        <span style="border-left:1px solid #ccc; margin:0 4px;"></span>
+                        <button type="button" onclick="fmtBlock('h2')" class="btn btn-sm btn-outline-secondary">H2</button>
+                        <button type="button" onclick="fmtBlock('h3')" class="btn btn-sm btn-outline-secondary">H3</button>
+                        <button type="button" onclick="fmtBlock('p')" class="btn btn-sm btn-outline-secondary">Para</button>
+                        <span style="border-left:1px solid #ccc; margin:0 4px;"></span>
+                        <button type="button" onclick="fmt('insertUnorderedList')" class="btn btn-sm btn-outline-secondary">• List</button>
+                        <button type="button" onclick="fmt('insertOrderedList')" class="btn btn-sm btn-outline-secondary">1. List</button>
+                        <span style="border-left:1px solid #ccc; margin:0 4px;"></span>
+                        <button type="button" onclick="fmt('removeFormat')" class="btn btn-sm btn-outline-secondary">Clear</button>
+                    </div>
+                    <div id="richEditor"
+                         contenteditable="true"
+                         style="border:1px solid #dee2e6; border-radius:0 0 4px 4px; min-height:180px; padding:12px; font-size:15px; line-height:1.7; outline:none; overflow-y:auto; background:#fff;"
+                         ></div>
+                    <small class="text-muted">Use the toolbar for formatting. HTML is supported.</small>
+                </div>
+            </div>
+
+            <!-- Step 2b: Image form -->
+            <div id="stepImage" style="display:none;">
+                <div class="d-flex align-items-center mb-3">
+                    <button onclick="backToStep1()" class="btn btn-sm btn-outline-secondary me-2">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <h6 class="mb-0 text-success"><i class="fas fa-image me-2"></i>Image Section</h6>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Upload Image <span class="text-danger">*</span></label>
+                    <input type="file" id="inputImageFile" class="form-control" accept="image/*" onchange="previewImg(this)">
+                    <div id="imgPreviewWrap" style="display:none; margin-top:10px;">
+                        <img id="imgPreview" src="" style="max-height:180px; border-radius:4px; box-shadow:0 4px 12px rgba(0,0,0,.1);">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Caption <small class="text-muted">(optional)</small></label>
+                    <input type="text" id="inputCaption" class="form-control" placeholder="Describe this image...">
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Modal Footer -->
+        <div style="padding:12px 20px; border-top:1px solid #dee2e6; display:flex; justify-content:flex-end; gap:8px;">
+            <button onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+            <button id="confirmBtn" onclick="confirmAdd()" class="btn text-dark fw-bold" style="background:#FDBE33; border:none; display:none;">
+                <i class="fas fa-plus me-1"></i> Add Section
+            </button>
+        </div>
+
+    </div>
+</div>
+
+
+<script>
+var sectionCount = {{ project.sections.count() if project else 0 }};
+var currentType  = null;
+
+// Open / close modal
+function openModal() {
+    currentType = null;
+    document.getElementById('sectionModal').style.display = 'flex';
+    backToStep1();
+    document.getElementById('inputTitle').value    = '';
+    document.getElementById('richEditor').innerHTML = '';
+    document.getElementById('inputImageFile').value = '';
+    document.getElementById('inputCaption').value  = '';
+    document.getElementById('imgPreviewWrap').style.display = 'none';
+}
+
+function closeModal() {
+    document.getElementById('sectionModal').style.display = 'none';
+}
+
+// Close on backdrop click
+document.getElementById('sectionModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+
+// Wire up both Add Section buttons
+document.getElementById('openModalBtn').addEventListener('click', openModal);
+document.getElementById('openModalBtn2').addEventListener('click', openModal);
+
+// Step navigation
+function backToStep1() {
+    document.getElementById('step1').style.display        = 'block';
+    document.getElementById('stepContent').style.display  = 'none';
+    document.getElementById('stepImage').style.display    = 'none';
+    document.getElementById('confirmBtn').style.display   = 'none';
+    currentType = null;
+}
+
+function selectType(type) {
+    currentType = type;
+    document.getElementById('step1').style.display = 'none';
+    if (type === 'content') {
+        document.getElementById('stepContent').style.display = 'block';
+        document.getElementById('stepImage').style.display   = 'none';
+    } else {
+        document.getElementById('stepContent').style.display = 'none';
+        document.getElementById('stepImage').style.display   = 'block';
+    }
+    document.getElementById('confirmBtn').style.display = 'inline-block';
+}
+
+// Rich text helpers
+function fmt(cmd) {
+    document.getElementById('richEditor').focus();
+    document.execCommand(cmd, false, null);
+}
+function fmtBlock(tag) {
+    document.getElementById('richEditor').focus();
+    document.execCommand('formatBlock', false, tag);
+}
+
+// Image preview
+function previewImg(input) {
+    if (input.files && input.files[0]) {
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('imgPreview').src = e.target.result;
+            document.getElementById('imgPreviewWrap').style.display = 'block';
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+// Confirm add
+function confirmAdd() {
+    if (currentType === 'content') {
+        var title   = document.getElementById('inputTitle').value.trim();
+        var content = document.getElementById('richEditor').innerHTML.trim();
+        if (!content) { alert('Please enter some content!'); return; }
+        appendContentCard(title, content);
+    } else {
+        var file    = document.getElementById('inputImageFile');
+        var caption = document.getElementById('inputCaption').value.trim();
+        if (!file.files.length) { alert('Please select an image!'); return; }
+        appendImageCard(file, caption);
+    }
+    closeModal();
+    document.getElementById('emptySectionsMsg').classList.add('d-none');
+}
+
+// Append content card to list
+function appendContentCard(title, content) {
+    sectionCount++;
+    var idx  = sectionCount;
+    var card = document.createElement('div');
+    card.className = 'section-card card mb-2 border-0 shadow-sm';
+    card.innerHTML =
+        '<div class="card-header d-flex justify-content-between align-items-center py-2" style="background:#e8f4fd;">' +
+            '<div>' +
+                '<span class="badge bg-primary me-2">📝 Content</span>' +
+                '<span class="fw-semibold small">' + (title || 'Content section') + '</span>' +
+            '</div>' +
+            '<button type="button" class="btn btn-sm btn-outline-danger" onclick="removeSection(this)">' +
+                '<i class="fas fa-trash"></i>' +
+            '</button>' +
+        '</div>' +
+        '<div class="card-body py-2">' +
+            '<input type="hidden" name="section_id_' + idx + '" value="">' +
+            '<input type="hidden" name="section_type_' + idx + '" value="content">' +
+            '<input type="hidden" name="section_title_' + idx + '" value="' + esc(title) + '">' +
+            '<input type="hidden" name="section_content_' + idx + '" value="' + esc(content) + '">' +
+            '<input type="hidden" name="section_caption_' + idx + '" value="">' +
+            '<small class="text-muted">' + strip(content).substring(0, 100) + '...</small>' +
+        '</div>';
+    document.getElementById('sectionsList').appendChild(card);
+    reindex();
+}
+
+// Append image card to list
+function appendImageCard(fileInput, caption) {
+    sectionCount++;
+    var idx      = sectionCount;
+    var fileName = fileInput.files[0].name;
+    var prevSrc  = document.getElementById('imgPreview').src;
+
+    var card = document.createElement('div');
+    card.className = 'section-card card mb-2 border-0 shadow-sm';
+    card.innerHTML =
+        '<div class="card-header d-flex justify-content-between align-items-center py-2" style="background:#e8fdf0;">' +
+            '<div>' +
+                '<span class="badge bg-success me-2">🖼️ Image</span>' +
+                '<span class="fw-semibold small">' + (caption || fileName) + '</span>' +
+            '</div>' +
+            '<button type="button" class="btn btn-sm btn-outline-danger" onclick="removeSection(this)">' +
+                '<i class="fas fa-trash"></i>' +
+            '</button>' +
+        '</div>' +
+        '<div class="card-body py-2 d-flex align-items-center gap-2">' +
+            '<input type="hidden" name="section_id_' + idx + '" value="">' +
+            '<input type="hidden" name="section_type_' + idx + '" value="image">' +
+            '<input type="hidden" name="section_title_' + idx + '" value="">' +
+            '<input type="hidden" name="section_content_' + idx + '" value="">' +
+            '<input type="hidden" name="section_caption_' + idx + '" value="' + esc(caption) + '">' +
+            '<input type="file" name="section_image_' + idx + '" style="display:none;">' +
+            '<img src="' + prevSrc + '" style="max-height:55px; border-radius:3px;">' +
+            '<small class="text-muted">' + (caption || 'No caption') + '</small>' +
+        '</div>';
+
+    // Transfer file to hidden input
+    var hidden = card.querySelector('input[name="section_image_' + idx + '"]');
+    if (hidden && fileInput.files.length > 0) {
+        try {
+            var dt = new DataTransfer();
+            dt.items.add(fileInput.files[0]);
+            hidden.files = dt.files;
+        } catch(e) { console.log('DataTransfer not supported:', e); }
+    }
+
+    document.getElementById('sectionsList').appendChild(card);
+    reindex();
+}
+
+// Remove section
+function removeSection(btn) {
+    if (!confirm('Remove this section?')) return;
+    btn.closest('.section-card').remove();
+    reindex();
+    if (!document.querySelectorAll('.section-card').length) {
+        document.getElementById('emptySectionsMsg').classList.remove('d-none');
+    }
+}
+
+// Reindex all hidden input names after changes
+function reindex() {
+    document.querySelectorAll('.section-card').forEach(function(card, i) {
+        var n = i + 1;
+        card.querySelectorAll('input').forEach(function(inp) {
+            inp.name = inp.name.replace(/_\d+$/, '_' + n);
+        });
+    });
+    sectionCount = document.querySelectorAll('.section-card').length;
+}
+
+// ── Icon Picker ───────────────────────────────────────────
+var ICONS = [
+    ['fas fa-hands-helping','Helping Hands'],['fas fa-hand-holding-heart','Charity'],
+    ['fas fa-hand-holding-usd','Donation'],['fas fa-donate','Donate'],
+    ['fas fa-handshake','Partnership'],['fas fa-heart','Love'],
+    ['fas fa-heartbeat','Health'],['fas fa-hospital','Hospital'],
+    ['fas fa-stethoscope','Stethoscope'],['fas fa-user-md','Doctor'],
+    ['fas fa-pills','Medicine'],['fas fa-first-aid','First Aid'],
+    ['fas fa-ambulance','Ambulance'],['fas fa-medkit','Med Kit'],
+    ['fas fa-wheelchair','Disabled'],['fas fa-eye','Eye Care'],
+    ['fas fa-tooth','Dental'],['fas fa-brain','Mental Health'],
+    ['fas fa-dna','Research'],['fas fa-microscope','Science'],
+    ['fas fa-child','Children'],['fas fa-baby','Baby'],
+    ['fas fa-baby-carriage','Infant'],['fas fa-female','Women'],
+    ['fas fa-male','Men'],['fas fa-users','Community'],
+    ['fas fa-user-friends','Friends'],['fas fa-people-carry','Teamwork'],
+    ['fas fa-user-shield','Protection'],['fas fa-shield-alt','Safety'],
+    ['fas fa-fist-raised','Empowerment'],['fas fa-pray','Prayer'],
+    ['fas fa-mosque','Mosque'],['fas fa-place-of-worship','Worship'],
+    ['fas fa-star-and-crescent','Islam'],['fas fa-quran','Quran'],
+    ['fas fa-graduation-cap','Education'],['fas fa-book','Book'],
+    ['fas fa-book-open','Open Book'],['fas fa-school','School'],
+    ['fas fa-chalkboard-teacher','Teacher'],['fas fa-pencil-alt','Pencil'],
+    ['fas fa-laptop','Technology'],['fas fa-wifi','Connectivity'],
+    ['fas fa-satellite-dish','Broadcast'],['fas fa-globe','Global'],
+    ['fas fa-globe-asia','Asia'],['fas fa-map-marker-alt','Location'],
+    ['fas fa-home','Home/Shelter'],['fas fa-building','Building'],
+    ['fas fa-bed','Beds'],['fas fa-toilet','Sanitation'],
+    ['fas fa-faucet','Clean Water'],['fas fa-hand-sparkles','Hygiene'],
+    ['fas fa-soap','Soap'],['fas fa-utensils','Food'],
+    ['fas fa-bread-slice','Bread'],['fas fa-apple-alt','Nutrition'],
+    ['fas fa-tint','Blood Donation'],['fas fa-tree','Tree'],
+    ['fas fa-leaf','Leaf'],['fas fa-seedling','Seedling'],
+    ['fas fa-sun','Sun'],['fas fa-water','Water'],
+    ['fas fa-wind','Wind'],['fas fa-recycle','Recycle'],
+    ['fas fa-solar-panel','Solar'],['fas fa-tractor','Agriculture'],
+    ['fas fa-fish','Fishing'],['fas fa-cow','Livestock'],
+    ['fas fa-briefcase','Work'],['fas fa-tools','Skills'],
+    ['fas fa-hammer','Build'],['fas fa-hard-hat','Construction'],
+    ['fas fa-industry','Industry'],['fas fa-car','Transport'],
+    ['fas fa-bus','Bus'],['fas fa-plane','Travel'],
+    ['fas fa-phone-alt','Phone'],['fas fa-chart-line','Growth'],
+    ['fas fa-chart-bar','Statistics'],['fas fa-chart-pie','Data'],
+    ['fas fa-tasks','Tasks'],['fas fa-clipboard-list','Checklist'],
+    ['fas fa-calendar-alt','Events'],['fas fa-clock','Time'],
+    ['fas fa-bell','Alert'],['fas fa-bullhorn','Awareness'],
+    ['fas fa-newspaper','News'],['fas fa-camera','Photography'],
+    ['fas fa-video','Video'],['fas fa-music','Arts'],
+    ['fas fa-palette','Creative'],['fas fa-star','Excellence'],
+    ['fas fa-award','Award'],['fas fa-trophy','Achievement'],
+    ['fas fa-certificate','Certificate'],['fas fa-balance-scale','Justice'],
+    ['fas fa-flag','Flag'],['fas fa-gift','Gift'],
+    ['fas fa-infinity','Infinity'],['fas fa-lightbulb','Ideas']
+];
+
+function buildIconGrid() {
+    var grid    = document.getElementById('iconGrid');
+    var current = document.getElementById('selectedIcon').value;
+    grid.innerHTML = '';
+    ICONS.forEach(function(item) {
+        var cls   = item[0];
+        var label = item[1];
+        var div   = document.createElement('div');
+        div.title = label;
+        div.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7px 3px;border-radius:6px;cursor:pointer;border:2px solid ' + (cls === current ? '#FDBE33' : 'transparent') + ';background:' + (cls === current ? '#fff8e1' : '#f8f9fa') + ';transition:.15s;';
+        div.innerHTML = '<i class="' + cls + '" style="font-size:17px;color:' + (cls === current ? '#FDBE33' : '#4a4c70') + ';"></i><span style="font-size:9px;color:#888;margin-top:3px;text-align:center;line-height:1.2;">' + label + '</span>';
+        div.addEventListener('click', function() { pickIcon(cls, label); });
+        div.addEventListener('mouseover', function() { if (document.getElementById('selectedIcon').value !== cls) { this.style.background='#fff8e1'; this.style.borderColor='#FDBE33'; } });
+        div.addEventListener('mouseout',  function() { if (document.getElementById('selectedIcon').value !== cls) { this.style.background='#f8f9fa'; this.style.borderColor='transparent'; } });
+        grid.appendChild(div);
+    });
+}
+
+function pickIcon(cls, label) {
+    document.getElementById('selectedIcon').value = cls;
+    document.getElementById('iconPreview').className = cls;
+    document.getElementById('iconPreview').style.color = '#FDBE33';
+    document.getElementById('iconLabel').textContent   = cls;
+    buildIconGrid(); // refresh highlights
+}
+
+// Build on load
+document.addEventListener('DOMContentLoaded', buildIconGrid);
+
+// Helpers
+function esc(s) {
+    return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function strip(h) {
+    var d = document.createElement('div');
+    d.innerHTML = h;
+    return d.textContent || d.innerText || '';
+}
+</script>
+
+{% endblock %}

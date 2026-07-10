@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <!-- Mission Section -->
+    <div class="row mb-5">
+        <div class="col-12 text-center">
+            <h1 class="display-4">About Us</h1>
+            <div class="divider" style="width: 80px; height: 3px; background: #4CAF50; margin: 20px auto;"></div>
+            <!-- Mission & Vision -->
+<div class="row mb-5">
+    <div class="col-md-6" data-aos="fade-right">
+        <h2>Our Mission</h2>
+        <p>To champion the well-being and resilience of humanity through a multi-faceted approach: Orphan Care, Disaster Management, Health Initiatives, and Blood Donor Society. With unwavering dedication, we strive to create a world where every individual, regardless of circumstance, has the opportunity to lead a healthy, fulfilled life.</p>
+    </div>
+    <div class="col-md-6" data-aos="fade-left">
+        <h2>Our Vision</h2>
+        <p>Empowering Humanity, Enriching Lives: To be a Beacon of Compassion, fostering hope through holistic care for orphans, rapid response in disaster management, lifesaving unity in our Blood Donor Society, and addressing health challenges. Together, we strive to build a world where every life is valued, every community thrives, and health is a universal right.</p>
+    </div>
+</div>
+        </div>
+    </div>
+    
+ <!-- Meet Our Team Section -->
+<!-- Meet Our Team Section -->
+<div class="row mb-5">
+    <div class="col-12 text-center">
+        <h2>Meet Our Team</h2>
+        <div class="divider" style="width: 80px; height: 3px; background: #4CAF50; margin: 20px auto;"></div>
+        <p class="mb-5">Dedicated professionals committed to our children's well-being</p>
+    </div>
+    
+    {% if staff %}
+        {% for staff_member in staff %}
+        <div class="col-md-3 col-sm-6 mb-4" data-aos="fade-up" data-aos-delay="{{ loop.index * 100 }}">
+            <div class="card h-100 shadow text-center border-0">
+                <div class="card-img-top d-flex justify-content-center align-items-center bg-light" style="height: 220px; padding: 10px;">
+                    {% if staff_member.image %}
+                        <img src="/static/uploads/{{ staff_member.image }}" style="max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain;">
+                    {% else %}
+                        <div class="bg-success d-flex align-items-center justify-content-center rounded-circle" style="width: 100px; height: 100px;">
+                            <i class="fas fa-user fa-3x text-white"></i>
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title text-success">{{ staff_member.name }}</h5>
+                    <p class="card-text fw-bold">{{ staff_member.position }}</p>
+                    <p class="card-text small">{{ staff_member.bio[:100] }}{% if staff_member.bio|length > 100 %}...{% endif %}</p>
+                    
+                    <!-- Social Media Icons -->
+                    <div class="mt-3">
+                        {% if staff_member.email %}
+                        <a href="mailto:{{ staff_member.email }}" class="btn btn-sm btn-outline-secondary mx-1" title="Email">
+                            <i class="fas fa-envelope"></i>
+                        </a>
+                        {% endif %}
+                        {% if staff_member.twitter %}
+                        <a href="{{ staff_member.twitter }}" target="_blank" class="btn btn-sm btn-outline-info mx-1" title="Twitter">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        {% endif %}
+                        {% if staff_member.facebook %}
+                        <a href="{{ staff_member.facebook }}" target="_blank" class="btn btn-sm btn-outline-primary mx-1" title="Facebook">
+                            <i class="fab fa-facebook"></i>
+                        </a>
+                        {% endif %}
+                        {% if staff_member.instagram %}
+                        <a href="{{ staff_member.instagram }}" target="_blank" class="btn btn-sm btn-outline-danger mx-1" title="Instagram">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="col-12 text-center">
+            <p>No staff members added yet.</p>
+            {% if current_user.is_admin %}
+                <a href="/admin/staff" class="btn btn-success">Add Staff Members</a>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+    <!-- History Section -->
+    <div class="row mb-5 bg-light p-4 rounded">
+        <div class="col-12">
+            <h2 class="text-center mb-4">Our History</h2>
+            <p>Helping Hands Orphanage was founded in 2010 by a group of passionate individuals who wanted to make a difference in the lives of orphaned children. What started as a small home for 5 children has now grown into a full-fledged facility caring for over 50 children annually.</p>
+            <p>Over the past 14 years, we have:</p>
+            <ul>
+                <li>Provided loving homes for 200+ children</li>
+                <li>Helped 50+ children complete their education</li>
+                <li>Placed 30+ children in loving adoptive families</li>
+                <li>Built a dedicated team of 15 staff members and 100+ volunteers</li>
+            </ul>
+        </div>
+    </div>
+    
+    <!-- Staff Section -->
+    <!-- <div class="row mb-5">
+        <div class="col-12 text-center">
+            <h2>Meet Our Team</h2>
+            <div class="divider" style="width: 80px; height: 3px; background: #4CAF50; margin: 20px auto;"></div>
+            <p class="mb-5">Dedicated professionals committed to our children's well-being</p>
+        </div>
+        
+        {% if staff %}
+            {% for member in staff %}
+            <div class="col-md-3 col-sm-6 mb-4">
+                <div class="card h-100 shadow text-center">
+                    {% if member.image %}
+                        <img src="/static/uploads/{{ member.image }}" class="card-img-top" style="height: 200px; object-fit: cover;">
+                    {% else %}
+                        <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height: 200px;">
+                            <i class="fas fa-user fa-4x text-white"></i>
+                        </div>
+                    {% endif %}
+                    <div class="card-body">
+                        <h5 class="card-title">{{ member.name }}</h5>
+                        <p class="card-text text-success">{{ member.position }}</p>
+                        <p class="card-text small">{{ member.bio[:100] }}{% if member.bio|length > 100 %}...{% endif %}</p>
+                        {% if member.email %}
+                            <a href="mailto:{{ member.email }}" class="btn btn-sm btn-outline-success">
+                                <i class="fas fa-envelope"></i> Contact
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12 text-center">
+                <p>Staff profiles coming soon...</p>
+            </div>
+        {% endif %}
+    </div> -->
+    
+    <!-- Values Section -->
+    <div class="row mb-5">
+        <div class="col-12 text-center mb-4">
+            <h2>Our Core Values</h2>
+            <div class="divider" style="width: 80px; height: 3px; background: #4CAF50; margin: 20px auto;"></div>
+        </div>
+        <div class="col-md-3 text-center mb-3">
+            <i class="fas fa-heart fa-3x text-success"></i>
+            <h4 class="mt-2">Love</h4>
+            <p>Unconditional love for every child</p>
+        </div>
+        <div class="col-md-3 text-center mb-3">
+            <i class="fas fa-graduation-cap fa-3x text-success"></i>
+            <h4 class="mt-2">Education</h4>
+            <p>Quality education for all</p>
+        </div>
+        <div class="col-md-3 text-center mb-3">
+            <i class="fas fa-hand-holding-heart fa-3x text-success"></i>
+            <h4 class="mt-2">Compassion</h4>
+            <p>Understanding and caring approach</p>
+        </div>
+        <div class="col-md-3 text-center mb-3">
+            <i class="fas fa-users fa-3x text-success"></i>
+            <h4 class="mt-2">Community</h4>
+            <p>Building a supportive community</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

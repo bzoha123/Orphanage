@@ -1,0 +1,65 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_content %}
+<h2>{% if testimonial %}Edit{% else %}Add New{% endif %} Testimonial</h2>
+
+<form method="POST" enctype="multipart/form-data">
+    <div class="mb-3">
+        <label>Person's Name</label>
+        <input type="text" name="name" class="form-control" value="{{ testimonial.name if testimonial else '' }}" required>
+    </div>
+    
+    <div class="mb-3">
+        <label>Role (e.g., Donor, Volunteer, Parent)</label>
+        <input type="text" name="role" class="form-control" value="{{ testimonial.role if testimonial else '' }}">
+    </div>
+    
+    <div class="mb-3">
+        <label>Testimonial Message</label>
+        <textarea name="content" class="form-control" rows="4" required>{{ testimonial.content if testimonial else '' }}</textarea>
+    </div>
+<!--     
+    <div class="row">
+        <div class="col-md-4">
+            <div class="mb-3">
+                <label>Rating (1-5)</label>
+                <select name="rating" class="form-control">
+                    <option value="5" {% if testimonial and testimonial.rating == 5 %}selected{% endif %}>★★★★★ (5)</option>
+                    <option value="4" {% if testimonial and testimonial.rating == 4 %}selected{% endif %}>★★★★☆ (4)</option>
+                    <option value="3" {% if testimonial and testimonial.rating == 3 %}selected{% endif %}>★★★☆☆ (3)</option>
+                    <option value="2" {% if testimonial and testimonial.rating == 2 %}selected{% endif %}>★★☆☆☆ (2)</option>
+                    <option value="1" {% if testimonial and testimonial.rating == 1 %}selected{% endif %}>★☆☆☆☆ (1)</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="mb-3">
+                <label>Display Order</label>
+                <input type="number" name="order" class="form-control" value="{{ testimonial.order if testimonial else 0 }}">
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="mb-3 form-check mt-4">
+                <input type="checkbox" name="is_approved" class="form-check-input" {% if not testimonial or testimonial.is_approved %}checked{% endif %}>
+                <label class="form-check-label">Approve (show on website)</label>
+            </div>
+        </div>
+    </div> -->
+    <div class="alert alert-info">
+    <strong>⭐ Image Requirements:</strong><br>
+    • Minimum size: 200 x 200 pixels (square)<br>
+    • Allowed formats: JPG, PNG, GIF, WEBP<br>
+    • Max file size: 1MB
+</div>
+
+<div class="mb-3">
+    <label>Person's Image</label>
+    <input type="file" name="image" class="form-control" accept="image/*">
+    <small class="text-danger d-block mt-1">Required size: 200 x 200 pixels (square)</small>
+    <small class="text-muted">Max file size: 1MB. Allowed: JPG, PNG, GIF, WEBP</small>
+</div>
+ 
+    <button type="submit" class="btn btn-success">Save Testimonial</button>
+    <a href="/admin/testimonials" class="btn btn-secondary">Cancel</a>
+</form>
+{% endblock %}

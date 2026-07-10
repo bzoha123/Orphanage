@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<!-- ══ BANNER ══ -->
+<div class="project-banner"
+     {% if project.banner_image %}
+     style="background-image: linear-gradient(135deg, rgba(32,33,43,0.88) 0%, rgba(74,76,112,0.78) 100%), url('/static/uploads/{{ project.banner_image }}');"
+     {% else %}
+     style="background: linear-gradient(135deg, #20212B 0%, #4a4c70 100%);"
+     {% endif %}>
+    <div class="container">
+        <div class="project-banner-content" data-aos="fade-up">
+            <div class="project-banner-tag">
+                <i class="{{ project.icon or 'fas fa-hands-helping' }}"></i>
+                Our Project
+            </div>
+            <h1 class="project-banner-title">{{ project.title }}</h1>
+            {% if project.subtitle %}
+            <p class="project-banner-subtitle">{{ project.subtitle }}</p>
+            {% elif project.description %}
+            <p class="project-banner-subtitle">{{ project.description[:150] }}{% if project.description|length > 150 %}...{% endif %}</p>
+            {% endif %}
+            <div class="project-banner-actions">
+                <a href="{{ url_for('main.donate') }}" class="btn btn-custom btn-lg">
+                    <i class="fas fa-heart me-2"></i>Support This Project
+                </a>
+                <a href="/" class="btn btn-outline-light btn-lg" style="border-radius:0;">
+                    <i class="fas fa-home me-2"></i>Back to Home
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- ══ CONTENT SECTIONS ══ -->
+<div class="project-body">
+    <div class="container">
+
+        {% set sections = project.sections.order_by('order').all() %}
+
+        {% if sections|length > 0 %}
+
+            {% for section in sections %}
+
+                {% if section.section_type == 'content' %}
+                <div class="project-content-section" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 60 }}">
+                    <div class="row justify-content-center">
+                        <div class="col-lg-9">
+                            {% if section.title %}
+                            <h2 class="project-section-title">
+                                <span class="project-section-accent"></span>
+                                {{ section.title }}
+                            </h2>
+                            {% endif %}
+                            <div class="project-section-body">
+                                {% if section.content %}
+                                    {{ section.content|safe }}
+                                {% else %}
+                                    <p class="text-muted fst-italic">No content added to this section.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% elif section.section_type == 'image' %}
+                <div class="project-image-section" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 60 }}">
+                    <div class="row justify-content-center">
+                        <div class="col-lg-10 text-center">
+                            {% if section.image %}
+                            <div class="project-image-wrap">
+                                <img src="/static/uploads/{{ section.image }}"
+                                     class="project-section-img"
+                                     alt="{{ section.image_caption or project.title }}">
+                            </div>
+                            {% else %}
+                            <div class="project-image-placeholder">
+                                <i class="fas fa-image"></i>
+                                <p>No image uploaded for this section.</p>
+                            </div>
+                            {% endif %}
+                            {% if section.image_caption %}
+                            <p class="project-image-caption">
+                                <i class="fas fa-camera me-1"></i>{{ section.image_caption }}
+                            </p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+            {% endfor %}
+
+        {% else %}
+            <div class="row justify-content-center py-5">
+                <div class="col-lg-8 text-center">
+                    {% if project.description %}
+                    <p class="lead" style="color:#555; line-height:1.8;">{{ project.description }}</p>
+                    {% else %}
+                    <i class="fas fa-hard-hat fa-3x mb-3 d-block" style="color:#FDBE33;"></i>
+                    <p class="text-muted fs-5">Content for this project is coming soon.</p>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+
+    </div>
+</div>
+
+
+<!-- ══ CTA ══ -->
+<div class="project-cta" data-aos="fade-up">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h3 class="project-cta-title">Want to support this project?</h3>
+                <p class="project-cta-text">Your contribution — big or small — helps us make a real difference in the lives of those who need it most.</p>
+            </div>
+            <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+                <a href="{{ url_for('main.donate') }}" class="btn btn-lg text-dark fw-bold me-2"
+                   style="background:#FDBE33; border:none; border-radius:0;">
+                    <i class="fas fa-hand-holding-heart me-2"></i>Donate Now
+                </a>
+                <a href="{{ url_for('main.volunteer') }}" class="btn btn-lg btn-outline-light"
+                   style="border-radius:0;">
+                    <i class="fas fa-users me-2"></i>Volunteer
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

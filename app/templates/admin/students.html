@@ -1,0 +1,1117 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_page_title %}Students{% endblock %}
+{% block admin_topbar_title %}Student Management{% endblock %}
+{% block admin_topbar_subtitle %}<p class="admin-topbar-subtitle">Complete Student Data Management · AG Grid Enterprise</p>{% endblock %}
+
+{% block admin_content %}
+
+<!-- AG Grid Enterprise CSS -->
+<link href="https://cdn.jsdelivr.net/npm/ag-grid-enterprise@31.3.2/styles/ag-grid.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/ag-grid-enterprise@31.3.2/styles/ag-theme-alpine.css" rel="stylesheet">
+
+<style>
+    /* ============================================
+       ROOT VARIABLES - Clean Color Palette
+    ============================================ */
+    :root {
+        --primary: #4361ee;
+        --primary-dark: #3a0ca3;
+        --primary-light: #4895ef;
+        --secondary: #7209b7;
+        --success: #06d6a0;
+        --warning: #ffb703;
+        --danger: #ef233c;
+        --dark: #1d3557;
+        --light: #f8f9fa;
+        --gray: #6c757d;
+        --gray-light: #e9ecef;
+        --white: #ffffff;
+    }
+
+    /* ============================================
+       STATS CARDS - Modern Gradient Design
+    ============================================ */
+    .stat-card {
+        background: var(--white);
+        border-radius: 20px;
+        padding: 1.5rem;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.05);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        transition: all 0.3s ease;
+        border: 1px solid rgba(67, 97, 238, 0.1);
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 45px rgba(67, 97, 238, 0.15);
+        border-color: rgba(67, 97, 238, 0.2);
+    }
+    
+    .stat-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.6rem;
+        color: var(--white);
+        transition: all 0.3s ease;
+    }
+    
+    .stat-card:hover .stat-icon {
+        transform: scale(1.05);
+    }
+    
+    .stat-icon.blue {
+        background: linear-gradient(135deg, #4361ee, #3a0ca3);
+    }
+    
+    .stat-icon.green {
+        background: linear-gradient(135deg, #06d6a0, #0284c7);
+    }
+    
+    .stat-icon.pink {
+        background: linear-gradient(135deg, #f43f5e, #e11d48);
+    }
+    
+    .stat-icon.orange {
+        background: linear-gradient(135deg, #ffb703, #fb8500);
+    }
+    
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--dark);
+        line-height: 1.2;
+        margin-bottom: 0.25rem;
+    }
+    
+    .stat-label {
+        font-size: 0.75rem;
+        color: var(--gray);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-weight: 600;
+    }
+
+    /* ============================================
+       PANEL DESIGN - Clean Cards
+    ============================================ */
+    .panel {
+        background: var(--white);
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.05);
+        overflow: hidden;
+        margin-bottom: 2rem;
+        border: 1px solid rgba(67, 97, 238, 0.08);
+    }
+    
+    .panel-header {
+        background: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%);
+        color: var(--white);
+        padding: 1rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    
+    .panel-header-left {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+    
+    .panel-header-left i {
+        font-size: 1.2rem;
+        opacity: 0.9;
+    }
+    
+    .panel-header h5 {
+        margin: 0;
+        font-weight: 600;
+        font-size: 1rem;
+        letter-spacing: 0.5px;
+    }
+    
+    .row-badge {
+        background: rgba(255, 255, 255, 0.2);
+        color: var(--white);
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        backdrop-filter: blur(4px);
+    }
+    
+    .panel-body {
+        padding: 1.5rem;
+    }
+
+    /* ============================================
+       TOOLBAR & SEARCH
+    ============================================ */
+    .grid-toolbar {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 1rem;
+    }
+    
+    .search-wrap {
+        flex: 1;
+        min-width: 260px;
+        position: relative;
+    }
+    
+    .search-wrap i {
+        position: absolute;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--gray);
+        font-size: 0.85rem;
+        pointer-events: none;
+    }
+    
+    .search-wrap input {
+        padding-left: 2.5rem;
+        border: 2px solid var(--gray-light);
+        border-radius: 12px;
+        font-size: 0.88rem;
+        height: 42px;
+        transition: all 0.2s ease;
+    }
+    
+    .search-wrap input:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+        outline: none;
+    }
+
+    /* ============================================
+       BUTTON STYLES
+    ============================================ */
+    .btn-custom {
+        border-radius: 10px;
+        padding: 0.4rem 1rem;
+        font-size: 0.85rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+        border: none;
+    }
+    
+    .btn-custom-light {
+        background: var(--light);
+        color: var(--dark);
+    }
+    
+    .btn-custom-light:hover {
+        background: var(--gray-light);
+        transform: translateY(-1px);
+    }
+    
+    .btn-custom-primary {
+        background: var(--primary);
+        color: white;
+    }
+    
+    .btn-custom-primary:hover {
+        background: var(--primary-dark);
+        transform: translateY(-1px);
+    }
+
+    /* ============================================
+       AG GRID THEME OVERRIDES - Clean & Modern
+    ============================================ */
+    #studentGrid {
+        height: 550px;
+        width: 100%;
+    }
+    
+    .ag-theme-alpine {
+        --ag-header-background-color: #f8f9fc;
+        --ag-header-foreground-color: #1d3557;
+        --ag-header-font-weight: 700;
+        --ag-font-size: 13px;
+        --ag-font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        --ag-row-hover-color: rgba(67, 97, 238, 0.05);
+        --ag-selected-row-background-color: rgba(67, 97, 238, 0.08);
+        --ag-border-color: #e9ecef;
+        --ag-odd-row-background-color: #ffffff;
+        --ag-even-row-background-color: #fcfcfd;
+        --ag-header-column-separator-display: block;
+        --ag-header-column-separator-color: rgba(67, 97, 238, 0.15);
+        --ag-header-column-separator-height: 30px;
+        --ag-header-column-resize-handle-display: block;
+        --ag-header-column-resize-handle-color: rgba(67, 97, 238, 0.3);
+        --ag-borders: solid 1px;
+        --ag-border-color: #e9ecef;
+        --ag-row-border-color: #f0f0f0;
+    }
+    
+    .ag-theme-alpine .ag-header-cell-label {
+        font-weight: 700;
+        font-size: 0.8rem;
+        letter-spacing: 0.3px;
+    }
+    
+    .ag-theme-alpine .ag-header-group-cell {
+        font-weight: 700;
+        font-size: 0.85rem;
+        background: #f1f3f8;
+    }
+    
+    .ag-theme-alpine .ag-cell {
+        display: flex;
+        align-items: center;
+    }
+    
+    /* AG Grid Sidebar */
+    .ag-theme-alpine .ag-side-bar {
+        border-left: 1px solid var(--gray-light);
+    }
+    
+    .ag-theme-alpine .ag-tool-panel-wrapper {
+        background: var(--white);
+    }
+    
+    .ag-theme-alpine .ag-side-button-button {
+        background: var(--white);
+        border: none;
+        padding: 0.75rem 0.5rem;
+    }
+    
+    .ag-theme-alpine .ag-side-button-button:hover {
+        background: rgba(67, 97, 238, 0.05);
+    }
+
+    /* ============================================
+       ACTION BUTTONS IN GRID
+    ============================================ */
+    .btn-act-edit {
+        background: var(--primary);
+        color: var(--white);
+        border: none;
+        padding: 0.3rem 0.8rem;
+        border-radius: 8px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-act-edit:hover {
+        background: var(--primary-dark);
+        transform: translateY(-1px);
+    }
+    
+    .btn-act-del {
+        background: var(--danger);
+        color: var(--white);
+        border: none;
+        padding: 0.3rem 0.7rem;
+        border-radius: 8px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        cursor: pointer;
+        margin-left: 0.4rem;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-act-del:hover {
+        background: #c1121f;
+        transform: translateY(-1px);
+    }
+
+    /* ============================================
+       BADGES
+    ============================================ */
+    .badge-gender {
+        padding: 0.3rem 0.9rem;
+        border-radius: 20px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        display: inline-block;
+    }
+    
+    .badge-male {
+        background: linear-gradient(135deg, #4361ee20, #3a0ca320);
+        color: #3a0ca3;
+    }
+    
+    .badge-female {
+        background: linear-gradient(135deg, #f43f5e20, #e11d4820);
+        color: #be123c;
+    }
+    
+    .badge-other {
+        background: linear-gradient(135deg, #6c757d20, #49505720);
+        color: #495057;
+    }
+    
+    .badge-active {
+        background: linear-gradient(135deg, #06d6a020, #0284c720);
+        color: #0f766e;
+        padding: 0.25rem 0.8rem;
+        border-radius: 20px;
+        font-size: 0.7rem;
+        font-weight: 600;
+    }
+    
+    .badge-inactive {
+        background: linear-gradient(135deg, #ef233c20, #c1121f20);
+        color: #be123c;
+        padding: 0.25rem 0.8rem;
+        border-radius: 20px;
+        font-size: 0.7rem;
+        font-weight: 600;
+    }
+
+    /* ============================================
+       TOAST NOTIFICATIONS
+    ============================================ */
+    .toast-container {
+        position: fixed;
+        top: 1.5rem;
+        right: 1.5rem;
+        z-index: 9999;
+    }
+    
+    .toast-msg {
+        padding: 0.85rem 1.25rem;
+        border-radius: 12px;
+        color: var(--white);
+        font-size: 0.85rem;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        margin-bottom: 0.5rem;
+        animation: slideInRight 0.3s ease;
+        backdrop-filter: blur(10px);
+    }
+    
+    .toast-success {
+        background: linear-gradient(135deg, #06d6a0, #0284c7);
+    }
+    
+    .toast-error {
+        background: linear-gradient(135deg, #ef233c, #c1121f);
+    }
+    
+    @keyframes slideInRight {
+        from {
+            transform: translateX(120%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    /* ============================================
+       MODAL DESIGN
+    ============================================ */
+    .modal-header {
+        background: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%);
+        color: var(--white);
+        border: none;
+        padding: 1rem 1.5rem;
+    }
+    
+    .modal-header .btn-close {
+        filter: brightness(0) invert(1);
+        opacity: 0.8;
+    }
+    
+    .modal-header .btn-close:hover {
+        opacity: 1;
+    }
+    
+    .modal-section-title {
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        background: linear-gradient(135deg, #4361ee, #3a0ca3);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        border-bottom: 2px solid rgba(67, 97, 238, 0.2);
+        padding-bottom: 0.5rem;
+        margin: 1.25rem 0 1rem;
+    }
+    
+    .modal-body .form-label {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--dark);
+        margin-bottom: 0.3rem;
+    }
+    
+    .modal-body .form-control,
+    .modal-body .form-select {
+        border: 2px solid var(--gray-light);
+        border-radius: 10px;
+        font-size: 0.85rem;
+        padding: 0.5rem 0.8rem;
+        transition: all 0.2s ease;
+    }
+    
+    .modal-body .form-control:focus,
+    .modal-body .form-select:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+        outline: none;
+    }
+    
+    .modal-footer {
+        border-top: 1px solid var(--gray-light);
+        padding: 1rem 1.5rem;
+    }
+    
+    .btn-modal-save {
+        background: linear-gradient(135deg, #4361ee, #3a0ca3);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        padding: 0.5rem 1.5rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-modal-save:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 5px 15px rgba(67, 97, 238, 0.3);
+    }
+
+    /* ============================================
+       RESPONSIVE ADJUSTMENTS
+    ============================================ */
+    @media (max-width: 768px) {
+        .stat-card {
+            padding: 1rem;
+        }
+        
+        .stat-icon {
+            width: 44px;
+            height: 44px;
+            font-size: 1.2rem;
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+        }
+        
+        .panel-body {
+            padding: 1rem;
+        }
+        
+        .grid-toolbar {
+            flex-direction: column;
+        }
+        
+        .search-wrap {
+            width: 100%;
+        }
+    }
+</style>
+
+<!-- ============================================
+     STATS CARDS ROW
+============================================ -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon blue"><i class="fas fa-users"></i></div>
+            <div>
+                <div class="stat-value" id="statTotal">—</div>
+                <div class="stat-label">Total Students</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon green"><i class="fas fa-male"></i></div>
+            <div>
+                <div class="stat-value" id="statMale">—</div>
+                <div class="stat-label">Male</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon pink"><i class="fas fa-female"></i></div>
+            <div>
+                <div class="stat-value" id="statFemale">—</div>
+                <div class="stat-label">Female</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon orange"><i class="fas fa-user-plus"></i></div>
+            <div>
+                <div class="stat-value" id="statToday">—</div>
+                <div class="stat-label">Added Today</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================
+     MAIN GRID PANEL
+============================================ -->
+<div class="panel">
+    <div class="panel-header">
+        <div class="panel-header-left">
+            <i class="fas fa-table"></i>
+            <h5>Student Records</h5>
+            <span class="row-badge" id="rowCountBadge">0 rows</span>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('admin.new_student') }}" class="btn btn-custom btn-custom-light">
+                <i class="fas fa-plus me-1"></i> Add New
+            </a>
+            <button class="btn btn-custom btn-custom-light" onclick="loadStudents()">
+                <i class="fas fa-sync-alt me-1"></i> Refresh
+            </button>
+            <button class="btn btn-custom btn-custom-light" onclick="exportCSV()">
+                <i class="fas fa-file-csv me-1"></i> Export CSV
+            </button>
+        </div>
+    </div>
+    <div class="panel-body">
+        <div class="grid-toolbar">
+            <div class="search-wrap">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchBox" class="form-control"
+                       placeholder="Search by name, ID, father or mother..."
+                       oninput="onSearch(this.value)">
+            </div>
+        </div>
+        <div id="studentGrid" class="ag-theme-alpine"></div>
+    </div>
+</div>
+
+<!-- ============================================
+     TOAST CONTAINER
+============================================ -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ============================================
+     EDIT MODAL
+============================================ -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Edit Student</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="editModalBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-modal-save" onclick="saveEdit()">
+                    <i class="fas fa-save me-1"></i> Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AG Grid Enterprise JS -->
+<script src="https://cdn.jsdelivr.net/npm/ag-grid-enterprise@31.3.2/dist/ag-grid-enterprise.min.js"></script>
+
+<script>
+// ============================================
+// INITIALIZATION & VARIABLES
+// ============================================
+let gridApi = null;
+let editingId = null;
+
+// ============================================
+// RENDERERS
+// ============================================
+function actionCellRenderer(params) {
+    const wrap = document.createElement('div');
+    wrap.style.display = 'flex';
+    wrap.style.alignItems = 'center';
+    wrap.style.height = '100%';
+
+    const view = document.createElement('a');
+    view.className = 'btn-act-edit';
+    view.href = `/admin/student/view/${params.data.id}`;
+    view.innerHTML = '<i class="fas fa-eye"></i> View';
+    view.style.textDecoration = 'none';
+    view.style.marginRight = '4px';
+
+    const edit = document.createElement('button');
+    edit.className = 'btn-act-edit';
+    edit.innerHTML = '<i class="fas fa-edit"></i> Edit';
+    edit.onclick = () => openEditModal(params.data);
+
+    const del = document.createElement('button');
+    del.className = 'btn-act-del';
+    del.innerHTML = '<i class="fas fa-trash-alt"></i>';
+    del.onclick = () => deleteStudent(params.data.id, params.data.full_name);
+
+    wrap.appendChild(view);
+    wrap.appendChild(edit);
+    wrap.appendChild(del);
+    return wrap;
+}
+
+function genderRenderer(params) {
+    if (!params.value) return '';
+    const cls = { 
+        'Male': 'badge-male', 
+        'Female': 'badge-female', 
+        'Other': 'badge-other' 
+    }[params.value] || 'badge-other';
+    return `<span class="badge-gender ${cls}">${params.value}</span>`;
+}
+
+function statusRenderer(params) {
+    if (!params.value) return '';
+    const cls = params.value === 'Active' ? 'badge-active' : 'badge-inactive';
+    return `<span class="${cls}">${params.value}</span>`;
+}
+
+// ============================================
+// COLUMN DEFINITIONS
+// ============================================
+const columnDefs = [
+    {
+        headerName: '👥 Participant',
+        children: [
+            {
+                field: 'student_id', 
+                headerName: 'Student ID',
+                pinned: 'left', 
+                minWidth: 145, 
+                filter: 'agTextColumnFilter',
+                checkboxSelection: true, 
+                headerCheckboxSelection: true,
+                cellStyle: { color: '#4361ee', fontWeight: '600' }
+            },
+            { field: 'full_name', headerName: 'Full Name', minWidth: 165, filter: 'agTextColumnFilter' },
+            { field: 'gender', headerName: 'Gender', minWidth: 105, cellRenderer: genderRenderer, filter: 'agSetColumnFilter' },
+            { field: 'blood_group', headerName: 'Blood Group', minWidth: 115, filter: 'agSetColumnFilter' },
+        ]
+    },
+    {
+        headerName: '📚 Academic',
+        children: [
+            { field: 'admission_date', headerName: 'Admission Date', minWidth: 135 },
+            { field: 'date_of_birth', headerName: 'Date of Birth', minWidth: 130 },
+            { field: 'b_form_id', headerName: 'B-Form ID', minWidth: 165 },
+            { field: 'current_class', headerName: 'Current Class', minWidth: 130, filter: 'agSetColumnFilter' },
+            { field: 'class_at_joining', headerName: 'Class at Joining', minWidth: 145, filter: 'agSetColumnFilter' },
+            { field: 'joining_date', headerName: 'Joining Date', minWidth: 130 },
+        ]
+    },
+    {
+        headerName: '👪 Family',
+        children: [
+            { field: 'father_name', headerName: 'Father Name', minWidth: 160, filter: 'agTextColumnFilter' },
+            { field: 'father_cnic', headerName: 'Father CNIC', minWidth: 155 },
+            { field: 'mother_name', headerName: 'Mother Name', minWidth: 160, filter: 'agTextColumnFilter' },
+            { field: 'mother_cnic', headerName: 'Mother CNIC', minWidth: 155 },
+            { field: 'mother_status', headerName: 'Mother Status', minWidth: 135, filter: 'agSetColumnFilter' },
+        ]
+    },
+    {
+        headerName: '🛡️ Guardian & Reference',
+        children: [
+            { field: 'guardian_name', headerName: 'Guardian Name', minWidth: 155 },
+            { field: 'guardian_cnic', headerName: 'Guardian CNIC', minWidth: 150 },
+            { field: 'guardian_contact', headerName: 'Guardian Contact', minWidth: 155 },
+            { field: 'reference_person', headerName: 'Reference Person', minWidth: 155 },
+            { field: 'reference_cnic', headerName: 'Reference CNIC', minWidth: 150 },
+            { field: 'referrer_contact', headerName: 'Referrer Contact', minWidth: 155 },
+        ]
+    },
+    {
+        headerName: '📍 Other',
+        children: [
+            { field: 'address', headerName: 'Address', minWidth: 220 },
+            { field: 'current_status', headerName: 'Status', minWidth: 105, cellRenderer: statusRenderer, filter: 'agSetColumnFilter' },
+            { field: 'notes', headerName: 'Notes', minWidth: 180 },
+        ]
+    },
+    {
+        headerName: '⚡ Actions', 
+        pinned: 'right', 
+        minWidth: 210,
+        sortable: false, 
+        filter: false, 
+        enableRowGroup: false,
+        cellRenderer: actionCellRenderer
+    }
+];
+
+// ============================================
+// GRID OPTIONS
+// ============================================
+const gridOptions = {
+    columnDefs,
+    rowData: [],
+    defaultColDef: {
+        sortable: true,
+        resizable: true,
+        filter: true,
+        floatingFilter: true,
+        enableRowGroup: true,
+        enablePivot: true,
+        enableValue: true,
+    },
+    sideBar: {
+        toolPanels: [
+            { id: 'columns', labelDefault: '📋 Columns', iconKey: 'columns', toolPanel: 'agColumnsToolPanel' },
+            { id: 'filters', labelDefault: '🔍 Filters', iconKey: 'filter', toolPanel: 'agFiltersToolPanel' }
+        ],
+        defaultToolPanel: ''
+    },
+    rowGroupPanelShow: 'always',
+    pivotPanelShow: 'always',
+    enableRangeSelection: true,
+    rowSelection: 'multiple',
+    pagination: true,
+    paginationPageSize: 20,
+    paginationPageSizeSelector: [10, 20, 50, 100],
+    animateRows: true,
+    rowHeight: 46,
+    headerHeight: 46,
+    groupHeaderHeight: 38,
+    suppressCellFocus: true,
+
+    onGridReady: () => { loadStudents(); },
+    onModelUpdated: () => { updateRowCount(); },
+    onRowDataUpdated: () => { updateRowCount(); },
+    
+    getContextMenuItems: (params) => {
+        return [
+            'copy', 'copyWithHeaders', 'separator',
+            {
+                name: '✏️ Edit Student',
+                action: () => { if (params.node) openEditModal(params.node.data); }
+            },
+            {
+                name: '🗑️ Delete Student',
+                action: () => { if (params.node) deleteStudent(params.node.data.id, params.node.data.full_name); }
+            },
+            'separator', 'export'
+        ];
+    }
+};
+
+// ============================================
+// DOM READY INITIALIZATION
+// ============================================
+document.addEventListener('DOMContentLoaded', () => {
+    const el = document.getElementById('studentGrid');
+    gridApi = agGrid.createGrid(el, gridOptions);
+    loadStats();
+});
+
+function updateRowCount() {
+    if (!gridApi) return;
+    const count = gridApi.getDisplayedRowCount();
+    document.getElementById('rowCountBadge').textContent = count + ' rows';
+}
+
+// ============================================
+// API CALLS
+// ============================================
+async function loadStudents(search = '') {
+    try {
+        let url = "{{ url_for('admin.api_get_students') }}";
+        if (search) url += `?search=${encodeURIComponent(search)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        gridApi.setGridOption('rowData', data);
+    } catch (e) { 
+        toast('Failed to load students', 'error'); 
+    }
+}
+
+async function loadStats() {
+    try {
+        const res = await fetch("{{ url_for('admin.api_student_stats') }}");
+        const data = await res.json();
+        document.getElementById('statTotal').textContent = data.total || 0;
+        document.getElementById('statMale').textContent = data.male || 0;
+        document.getElementById('statFemale').textContent = data.female || 0;
+        document.getElementById('statToday').textContent = data.new_today || 0;
+    } catch (e) {}
+}
+
+async function deleteStudent(id, name) {
+    if (!confirm(`⚠️ Delete student "${name}"?\n\nThis action cannot be undone.`)) return;
+    try {
+        const res = await fetch("{{ url_for('admin.api_delete_student', student_db_id=0) }}".replace('/0', `/${id}`), 
+            { method: 'DELETE' }
+        );
+        const result = await res.json();
+        toast(result.message || 'Student deleted successfully', 'success');
+        await loadStudents();
+        await loadStats();
+    } catch (e) { 
+        toast('Delete failed', 'error'); 
+    }
+}
+
+// ============================================
+// SEARCH FUNCTIONALITY
+// ============================================
+let searchTimer = null;
+function onSearch(val) {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => loadStudents(val), 300);
+}
+
+// ============================================
+// EXPORT FUNCTIONALITY
+// ============================================
+function exportCSV() {
+    gridApi.exportDataAsCsv({ fileName: `students_export_${new Date().toISOString().slice(0,19)}.csv` });
+}
+
+// ============================================
+// EDIT MODAL
+// ============================================
+const CLASS_OPTIONS = ['', 'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'Class 6',
+                       'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Class 11', 'Class 12'];
+
+const DOCUMENT_CHECKLIST_ITEMS = [
+    { key: 'b_form', label: 'Student B-Form' },
+    { key: 'guardian_cnic', label: 'Mother/Guardian CNIC' },
+    { key: 'father_cnic', label: "Father's CNIC (if applicable)" },
+    { key: 'death_certificate', label: 'Death Certificate (if applicable)' },
+    { key: 'affidavit', label: 'Affidavit (if applicable)' },
+    { key: 'disability_certificate', label: 'Disability Certificate (if applicable)' },
+    { key: 'other', label: 'Any other required supporting documents' }
+];
+
+function openEditModal(data) {
+    editingId = data.id;
+    const checkedItems = (data.documents_checklist || '').split(',').filter(Boolean);
+    let html = `
+        <div class="modal-section-title"><i class="fas fa-id-card me-1"></i> Basic Information</div>
+
+        <div class="row g-3">
+            <div class="col-md-4"><label class="form-label">Student ID</label><input type="text" class="form-control" name="student_id" value="${escapeHtml(data.student_id || '')}" readonly></div>
+            <div class="col-md-4"><label class="form-label">Full Name *</label><input type="text" class="form-control" name="full_name" value="${escapeHtml(data.full_name || '')}"></div>
+            <div class="col-md-4"><label class="form-label">Gender</label>
+                <select class="form-select" name="gender">
+                    ${['Male','Female','Other'].map(o => `<option ${o === data.gender ? 'selected' : ''}>${o}</option>`).join('')}
+                </select>
+            </div>
+            <div class="col-md-4"><label class="form-label">Date of Birth</label><input type="date" class="form-control" name="date_of_birth" value="${data.date_of_birth || ''}"></div>
+            <div class="col-md-4"><label class="form-label">B-Form ID</label><input type="text" class="form-control" name="b_form_id" value="${escapeHtml(data.b_form_id || '')}"></div>
+            <div class="col-md-4"><label class="form-label">Blood Group</label>
+                <select class="form-select" name="blood_group">
+                    ${['A+','A-','B+','B-','O+','O-','AB+','AB-'].map(o => `<option ${o === data.blood_group ? 'selected' : ''}>${o}</option>`).join('')}
+                </select>
+            </div>
+            <div class="col-12"><label class="form-label">Address</label><input type="text" class="form-control" name="address" value="${escapeHtml(data.address || '')}"></div>
+        </div>
+
+        <div class="modal-section-title"><i class="fas fa-user-tie me-1"></i> Father Information</div>
+        <div class="row g-3">
+            <div class="col-md-4"><label class="form-label">Father Name</label><input type="text" class="form-control" name="father_name" value="${escapeHtml(data.father_name || '')}"></div>
+            <div class="col-md-4"><label class="form-label">Father CNIC</label><input type="text" class="form-control" name="father_cnic" value="${escapeHtml(data.father_cnic || '')}"></div>
+            <div class="col-md-4"><label class="form-label">Father Death Date</label><input type="date" class="form-control" name="father_death_date" value="${data.father_death_date || ''}"></div>
+        </div>
+
+        <div class="modal-section-title"><i class="fas fa-female me-1"></i> Mother Information</div>
+        <div class="row g-3">
+            <div class="col-md-4"><label class="form-label">Mother Name</label><input type="text" class="form-control" name="mother_name" value="${escapeHtml(data.mother_name || '')}"></div>
+            <div class="col-md-4"><label class="form-label">Mother CNIC</label><input type="text" class="form-control" name="mother_cnic" value="${escapeHtml(data.mother_cnic || '')}"></div>
+            <div class="col-md-4"><label class="form-label">Mother Status</label>
+                <select class="form-select" name="mother_status">
+                    ${['Married', 'Widow', 'Divorced', 'MarriedAgain', 'died'].map(o => `<option ${o === data.mother_status ? 'selected' : ''}>${o}</option>`).join('')}
+                </select>
+            </div>
+        </div>
+
+        <div class="modal-section-title"><i class="fas fa-user-shield me-1"></i> Guardian & Reference</div>
+        <div class="row g-3">
+            <div class="col-md-4"><label class="form-label">Guardian Name</label><input type="text" class="form-control" name="guardian_name" value="${escapeHtml(data.guardian_name || '')}"></div>
+            <div class="col-md-4"><label class="form-label">Guardian CNIC</label><input type="text" class="form-control" name="guardian_cnic" value="${escapeHtml(data.guardian_cnic || '')}"></div>
+            <div class="col-md-4"><label class="form-label">Guardian Contact</label><input type="text" class="form-control" name="guardian_contact" value="${escapeHtml(data.guardian_contact || '')}"></div>
+            <div class="col-md-4"><label class="form-label">Reference Person</label><input type="text" class="form-control" name="reference_person" value="${escapeHtml(data.reference_person || '')}"></div>
+            <div class="col-md-4"><label class="form-label">Reference CNIC</label><input type="text" class="form-control" name="reference_cnic" value="${escapeHtml(data.reference_cnic || '')}"></div>
+            <div class="col-md-4"><label class="form-label">Referrer Contact</label><input type="text" class="form-control" name="referrer_contact" value="${escapeHtml(data.referrer_contact || '')}"></div>
+        </div>
+
+        <div class="modal-section-title"><i class="fas fa-calendar-alt me-1"></i> Admission & Status</div>
+        <div class="row g-3">
+            <div class="col-md-4"><label class="form-label">Admission Date</label><input type="date" class="form-control" name="admission_date" value="${data.admission_date || ''}"></div>
+            <div class="col-md-4"><label class="form-label">Joining Date</label><input type="date" class="form-control" name="joining_date" value="${data.joining_date || ''}"></div>
+            <div class="col-md-4"><label class="form-label">Class at Joining</label>
+                <select class="form-select" name="class_at_joining">
+                    ${CLASS_OPTIONS.map(o => `<option ${o === data.class_at_joining ? 'selected' : ''}>${o}</option>`).join('')}
+                </select>
+            </div>
+            <div class="col-md-4"><label class="form-label">Current Class</label>
+                <select class="form-select" name="current_class">
+                    ${CLASS_OPTIONS.map(o => `<option ${o === data.current_class ? 'selected' : ''}>${o}</option>`).join('')}
+                </select>
+            </div>
+            <div class="col-md-4"><label class="form-label">Status</label>
+                <select class="form-select" name="current_status">
+                    ${['Active', 'Inactive'].map(o => `<option ${o === data.current_status ? 'selected' : ''}>${o}</option>`).join('')}
+                </select>
+            </div>
+            <div class="col-12"><label class="form-label">Notes</label><textarea class="form-control" name="notes" rows="2">${escapeHtml(data.notes || '')}</textarea></div>
+        </div>
+
+        <div class="modal-section-title"><i class="fas fa-camera me-1"></i> Student Photo</div>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Student Photo</label><br>
+                ${data.picture ? `<a href="/static/uploads/${encodeURIComponent(data.picture)}" target="_blank" class="d-block mb-1 small"><i class="fas fa-eye"></i> View current photo</a>` : `<span class="text-muted small d-block mb-1">No photo on file</span>`}
+                <input type="file" class="form-control form-control-sm" name="picture" accept="image/jpeg,image/jpg,image/png,image/webp">
+            </div>
+        </div>
+
+        <div class="modal-section-title"><i class="fas fa-folder-open me-1"></i> Student Documents</div>
+        <div class="row g-3">
+            <div class="col-12">
+                <label class="form-label mb-2">Required Documents Checklist <small class="text-muted">(guidance only — tick what's included in the PDF)</small></label>
+                <div class="row">
+                    ${DOCUMENT_CHECKLIST_ITEMS.map(item => `
+                        <div class="col-md-6 mb-1">
+                            <label class="d-flex align-items-center gap-2" style="font-weight:400;cursor:pointer;">
+                                <input type="checkbox" name="document_checklist" value="${item.key}" ${checkedItems.includes(item.key) ? 'checked' : ''}>
+                                <span>${item.label}</span>
+                            </label>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="alert alert-info py-2 px-3 small mb-2">
+                    <i class="fas fa-circle-info"></i> Please combine all required documents into a single PDF before uploading.
+                </div>
+                <label class="form-label">Student Documents (PDF)</label><br>
+                ${data.documents_pdf ? `<a href="/static/uploads/${encodeURIComponent(data.documents_pdf)}" target="_blank" class="d-block mb-1 small"><i class="fas fa-eye"></i> View current PDF</a>` : `<span class="text-muted small d-block mb-1">No combined PDF on file yet</span>`}
+                <input type="file" class="form-control form-control-sm" name="documents_pdf" accept="application/pdf,.pdf">
+                <small class="text-muted d-block mt-1">Leave empty to keep the current PDF. Choosing a new file replaces it.</small>
+            </div>
+            ${(data.b_form_doc || data.mother_cnic_doc || data.death_certificate || data.affidavit) ? `
+            <div class="col-12">
+                <small class="text-muted d-block mb-1"><i class="fas fa-box-archive"></i> Previously uploaded individual documents (legacy, view-only):</small>
+                ${data.b_form_doc ? `<a href="/static/uploads/${encodeURIComponent(data.b_form_doc)}" target="_blank" class="d-block small"><i class="fas fa-eye"></i> B-Form Document</a>` : ''}
+                ${data.mother_cnic_doc ? `<a href="/static/uploads/${encodeURIComponent(data.mother_cnic_doc)}" target="_blank" class="d-block small"><i class="fas fa-eye"></i> Mother CNIC Document</a>` : ''}
+                ${data.death_certificate ? `<a href="/static/uploads/${encodeURIComponent(data.death_certificate)}" target="_blank" class="d-block small"><i class="fas fa-eye"></i> Death Certificate</a>` : ''}
+                ${data.affidavit ? `<a href="/static/uploads/${encodeURIComponent(data.affidavit)}" target="_blank" class="d-block small"><i class="fas fa-eye"></i> Affidavit</a>` : ''}
+            </div>
+            ` : ''}
+        </div>
+    `;
+    document.getElementById('editModalBody').innerHTML = html;
+    new bootstrap.Modal(document.getElementById('editModal')).show();
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/[&<>]/g, function(m) {
+        if (m === '&') return '&amp;';
+        if (m === '<') return '&lt;';
+        if (m === '>') return '&gt;';
+        return m;
+    });
+}
+
+async function saveEdit() {
+    const body = document.getElementById('editModalBody');
+    const formData = new FormData();
+    let fullName = '';
+
+    body.querySelectorAll('[name]').forEach(el => {
+        if (el.type === 'file') {
+            if (el.files && el.files[0]) {
+                formData.append(el.name, el.files[0]);
+            }
+        } else if (el.type === 'checkbox') {
+            if (el.checked) {
+                formData.append(el.name, el.value);
+            }
+        } else {
+            formData.append(el.name, el.value);
+            if (el.name === 'full_name') fullName = el.value;
+        }
+    });
+
+    // Always send the checklist field, even when every box is unchecked,
+    // so unchecking everything actually clears it server-side.
+    if (!body.querySelector('[name="document_checklist"]:checked')) {
+        formData.append('document_checklist', '');
+    }
+
+    // Basic validation
+    if (!fullName || fullName.trim() === '') {
+        toast('Full Name is required', 'error');
+        return;
+    }
+
+    try {
+        const res = await fetch("{{ url_for('admin.api_update_student', student_db_id=0) }}".replace('/0', `/${editingId}`), {
+            method: 'PUT',
+            body: formData
+        });
+        const result = await res.json();
+        if (!res.ok) { 
+            toast(result.error || 'Update failed', 'error'); 
+            return; 
+        }
+        toast('Student updated successfully!', 'success');
+        bootstrap.Modal.getInstance(document.getElementById('editModal')).hide();
+        await loadStudents();
+        await loadStats();
+    } catch (e) { 
+        toast('Network error', 'error'); 
+    }
+}
+
+// ============================================
+// TOAST NOTIFICATION
+// ============================================
+function toast(msg, type = 'success') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast-msg toast-${type}`;
+    const icon = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+    toast.innerHTML = `<i class="fas ${icon}"></i> ${msg}`;
+    container.appendChild(toast);
+    setTimeout(() => {
+        toast.style.animation = 'slideOutRight 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+    }, 3500);
+}
+
+// Add slideOut animation
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes slideOutRight {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(120%); opacity: 0; }
+    }
+`;
+document.head.appendChild(style);
+</script>
+
+{% endblock %}

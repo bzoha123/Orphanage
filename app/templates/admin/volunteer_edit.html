@@ -1,0 +1,157 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_page_title %}Edit Volunteer{% endblock %}
+{% block admin_topbar_title %}Edit Volunteer{% endblock %}
+{% block admin_topbar_subtitle %}<p class="admin-topbar-subtitle">{{ volunteer.first_name }} {{ volunteer.last_name }}</p>{% endblock %}
+{% block admin_topbar_actions %}
+<a href="/admin/volunteers" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left me-1"></i> Back</a>
+{% endblock %}
+
+{% block admin_content %}
+<form method="POST">
+    <div class="row g-4">
+        <div class="col-lg-8">
+
+            <div class="card mb-4">
+                <div class="admin-card-icon-header" style="--card-accent:#43a047;--card-accent-bg:#e8f5e9;">
+                    <div class="admin-card-icon"><i class="fas fa-user"></i></div>
+                    <div>
+                        <h5>Personal Information</h5>
+                        <small>Contact details for this volunteer</small>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">First Name <span class="text-danger">*</span></label>
+                                <input type="text" name="first_name" class="form-control" value="{{ volunteer.first_name }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Last Name <span class="text-danger">*</span></label>
+                                <input type="text" name="last_name" class="form-control" value="{{ volunteer.last_name }}" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email <span class="text-danger">*</span></label>
+                        <input type="email" name="email" class="form-control" value="{{ volunteer.email }}" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Phone <span class="text-danger">*</span></label>
+                                <input type="tel" name="phone" class="form-control" value="{{ volunteer.phone }}" placeholder="03XXXXXXXXX" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-1">
+                                <label class="form-label">CNIC</label>
+                                <input type="text" name="cnic" class="form-control" value="{{ volunteer.cnic }}" placeholder="12345-1234567-1">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="admin-card-icon-header" style="--card-accent:#3b82f6;--card-accent-bg:#eff6ff;">
+                    <div class="admin-card-icon"><i class="fas fa-briefcase"></i></div>
+                    <div>
+                        <h5>Role &amp; Background</h5>
+                        <small>What they do and what they bring</small>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Role <span class="text-danger">*</span></label>
+                        <select name="role" class="form-select" required>
+                            <option value="teacher" {% if volunteer.role == 'teacher' %}selected{% endif %}>Teacher/Mentor</option>
+                            <option value="event_organizer" {% if volunteer.role == 'event_organizer' %}selected{% endif %}>Event Organizer</option>
+                            <option value="fundraiser" {% if volunteer.role == 'fundraiser' %}selected{% endif %}>Fundraiser</option>
+                            <option value="administrative" {% if volunteer.role == 'administrative' %}selected{% endif %}>Administrative Support</option>
+                            <option value="medical" {% if volunteer.role == 'medical' %}selected{% endif %}>Medical Professional</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Experience</label>
+                        <textarea name="experience" class="form-control" rows="3">{{ volunteer.experience }}</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Availability</label>
+                        <input type="text" name="availability" class="form-control" value="{{ volunteer.availability }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Skills</label>
+                        <textarea name="skills" class="form-control" rows="3">{{ volunteer.skills }}</textarea>
+                    </div>
+                    <div class="mb-1">
+                        <label class="form-label">Message</label>
+                        <textarea name="message" class="form-control" rows="3">{{ volunteer.message }}</textarea>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="admin-card-icon-header" style="--card-accent:#1e293b;--card-accent-bg:#f1f5f9;">
+                    <div class="admin-card-icon"><i class="fas fa-toggle-on"></i></div>
+                    <div>
+                        <h5>Status</h5>
+                        <small>Application state &amp; approval details</small>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select name="status" class="form-select">
+                            <option value="pending" {% if volunteer.status == 'pending' %}selected{% endif %}>Pending</option>
+                            <option value="approved" {% if volunteer.status == 'approved' %}selected{% endif %}>Approved</option>
+                            <option value="rejected" {% if volunteer.status == 'rejected' %}selected{% endif %}>Rejected</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Salary <span class="text-muted fw-normal">(if approved)</span></label>
+                        <input type="number" name="salary" class="form-control" step="1000" value="{{ volunteer.salary or '' }}" placeholder="Enter salary">
+                    </div>
+                    <div class="mb-1">
+                        <label class="form-label">Joining Date <span class="text-muted fw-normal">(if approved)</span></label>
+                        <input type="date" name="joining_date" class="form-control" value="{{ volunteer.joining_date.strftime('%Y-%m-%d') if volunteer.joining_date else '' }}">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2 justify-content-end mt-2">
+        <a href="/admin/volunteers" class="btn btn-secondary"><i class="fas fa-times me-1"></i> Cancel</a>
+        <button type="submit" class="btn btn-success"><i class="fas fa-save me-1"></i> Update Volunteer</button>
+    </div>
+</form>
+
+<script>
+// Phone formatting
+document.querySelector('input[name="phone"]')?.addEventListener('input', function() {
+    let value = this.value.replace(/\D/g, '');
+    if (value.length > 11) value = value.slice(0, 11);
+    this.value = value;
+});
+
+// CNIC formatting
+document.querySelector('input[name="cnic"]')?.addEventListener('input', function() {
+    let value = this.value.replace(/\D/g, '');
+    if (value.length > 13) value = value.slice(0, 13);
+    let formatted = '';
+    if (value.length > 0) {
+        formatted = value.slice(0, 5);
+        if (value.length > 5) formatted += '-' + value.slice(5, 12);
+        if (value.length > 12) formatted += '-' + value.slice(12, 13);
+    }
+    this.value = formatted;
+});
+</script>
+{% endblock %}

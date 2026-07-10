@@ -1,0 +1,102 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_content %}
+<h2>Page Manager</h2>
+<p>Control all website pages - Donate, About, Contact, Volunteer, etc.</p>
+
+<a href="/admin/page/new" class="btn btn-success mb-3">+ Create New Page</a>
+
+{% if pages %}
+<div class="table-responsive">
+    <table class="table table-bordered table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th style="width: 120px;">Order</th>
+                <th>Page Name</th>
+                <th>Title</th>
+                <th>In Menu</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for page in pages %}
+            <tr>
+                <td class="text-center">
+                    <div class="btn-group btn-group-sm" role="group">
+                        <a href="/admin/page/order/up/{{ page.id }}" class="btn btn-outline-success" title="Move Up">
+                            <i class="fas fa-arrow-up"></i>
+                        </a>
+                        <span class="btn btn-light disabled" style="min-width: 45px;">{{ page.order }}</span>
+                        <a href="/admin/page/order/down/{{ page.id }}" class="btn btn-outline-success" title="Move Down">
+                            <i class="fas fa-arrow-down"></i>
+                        </a>
+                    </div>
+                </td>
+                <td><code>{{ page.name }}</code></td>
+                <td><strong>{{ page.title }}</strong></td>
+                <td>
+                    {% if page.show_in_menu %}
+                        <span class="badge bg-success">Yes</span>
+                    {% else %}
+                        <span class="badge bg-secondary">No</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if page.is_active %}
+                        <span class="badge bg-success">Active</span>
+                    {% else %}
+                        <span class="badge bg-danger">Inactive</span>
+                    {% endif %}
+                </td>
+                <td class="text-nowrap">
+                    <a href="/admin/page/edit/{{ page.id }}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-edit"></i> Edit
+                    </a>
+                    <a href="/admin/page/toggle/{{ page.id }}" class="btn btn-sm {% if page.is_active %}btn-warning{% else %}btn-success{% endif %}">
+                        {% if page.is_active %}
+                            <i class="fas fa-eye-slash"></i> Deactivate
+                        {% else %}
+                            <i class="fas fa-eye"></i> Activate
+                        {% endif %}
+                    </a>
+                    <a href="/admin/page/delete/{{ page.id }}" class="btn btn-sm btn-danger" onclick="return confirm('Delete this page?')">
+                        <i class="fas fa-trash"></i> Delete
+                    </a>
+                    <a href="/{{ page.name }}" class="btn btn-sm btn-info" target="_blank">
+                        <i class="fas fa-external-link-alt"></i> View
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="alert alert-secondary mt-3">
+    <i class="fas fa-question-circle"></i> 
+    <strong>How to use Page Manager:</strong>
+    <ul class="mb-0 mt-2">
+        <li><strong>Order:</strong> Click ↑ or ↓ arrows to reorder pages in the navigation menu</li>
+        <li><strong>In Menu:</strong> Controls whether the page appears in the navigation menu</li>
+        <li><strong>Active/Inactive:</strong> Enable or disable the page without deleting</li>
+        <li><strong>Page Name:</strong> This becomes the URL (e.g., "donate" = /donate)</li>
+    </ul>
+</div>
+{% else %}
+<div class="alert alert-info">
+    No pages created yet. Click "Create New Page" to start.
+</div>
+{% endif %}
+
+<hr>
+<h5>Page Name Examples:</h5>
+<ul>
+    <li><code>donate</code> - Donation page with bank details and EasyPaisa/JazzCash</li>
+    <li><code>about</code> - About Us page with mission, vision, history</li>
+    <li><code>contact</code> - Contact page with address, phone, email, map</li>
+    <li><code>volunteer</code> - Volunteer application information page</li>
+    <li><code>privacy</code> - Privacy policy page</li>
+    <li><code>terms</code> - Terms and conditions page</li>
+</ul>
+{% endblock %}

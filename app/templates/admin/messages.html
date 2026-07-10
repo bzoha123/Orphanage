@@ -1,0 +1,113 @@
+{% extends 'admin/base_admin.html' %}
+
+
+{% block admin_content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col">
+            <h2><i class="fas fa-envelope"></i> Contact Messages
+                <span class="badge badge-warning ml-2">
+                    {{ messages | selectattr('is_read', 'equalto', False) | list | length }} unread
+                </span>
+            </h2>
+        </div>
+    </div>
+
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+        {% if msgs %}
+            {% for category, message in msgs %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% if messages %}
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+            <thead class="thead-dark">
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Subject</th>
+                    <th>Message</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for msg in messages %}
+                <tr class="{{ '' if msg.is_read else 'table-warning' }}">
+                    <td>{{ loop.index }}</td>
+                    <td>{{ msg.name }}</td>
+                    <td><a href="mailto:{{ msg.email }}">{{ msg.email }}</a></td>
+                    <td>{{ msg.subject }}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-secondary"
+                                data-toggle="modal"
+                                data-target="#msgModal{{ msg.id }}">
+                            View
+                        </button>
+
+                        <!-- Message Modal -->
+                        <div class="modal fade" id="msgModal{{ msg.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">{{ msg.subject }}</h5>
+                                        <button type="button" class="close" data-dismiss="modal">&times;</button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <p><strong>From:</strong> {{ msg.name }} &lt;{{ msg.email }}&gt;</p>
+                                        <p><strong>Date:</strong> {{ msg.created_at.strftime('%d %b %Y, %I:%M %p') }}</p>
+                                        <hr>
+                                        <p>{{ msg.message }}</p>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <a href="mailto:{{ msg.email }}" class="btn btn-success">
+                                            <i class="fas fa-reply"></i> Reply
+                                        </a>
+                                        <button class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>{{ msg.created_at.strftime('%d %b %Y') }}</td>
+                    <td>
+                        {% if msg.is_read %}
+                            <span class="badge badge-success">Read</span>
+                        {% else %}
+                            <span class="badge badge-warning">Unread</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if not msg.is_read %}
+                        <a href="{{ url_for('admin.mark_message_read', id=msg.id) }}"
+                           class="btn btn-sm btn-outline-primary mb-1">
+                            <i class="fas fa-check"></i> Mark Read
+                        </a>
+                        {% endif %}
+                        <form method="POST"
+                              action="{{ url_for('admin.delete_message', id=msg.id) }}"
+                              onsubmit="return confirm('Delete this message?');"
+                              style="display:inline;">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+        <p class="text-muted">No messages yet.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="text-center mb-5" data-aos="fade-up">
+        <h1  class="display-4">Become a Volunteer</h1>
+        <div class="divider" style="width: 80px; height: 3px; background: #4CAF50; margin: 20px auto;"></div>
+        <p class="lead">Join our team of dedicated volunteers and make a difference in children's lives</p>
+    </div>
+
+    <!-- Volunteer Benefits -->
+    <div class="row mb-5 text-center" data-aos="fade-up" data-aos-delay="100">
+        <div class="col-md-3 mb-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="fas fa-heart fa-3x text-success mb-3"></i>
+                    <h5>Make an Impact</h5>
+                    <p class="small">Directly change children's lives through your service</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="fas fa-graduation-cap fa-3x text-success mb-3"></i>
+                    <h5>Gain Experience</h5>
+                    <p class="small">Develop new skills and build your resume</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="fas fa-users fa-3x text-success mb-3"></i>
+                    <h5>Meet People</h5>
+                    <p class="small">Connect with like-minded individuals</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="fas fa-certificate fa-3x text-success mb-3"></i>
+                    <h5>Recognition</h5>
+                    <p class="small">Receive volunteer certificates and appreciation</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Form -->
+    <div class="row justify-content-center" data-aos="fade-up" data-aos-delay="200">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header bg-success text-white">
+                    <h4 style="color: aliceblue;" class="mb-0"><i class="fas fa-clipboard-list me-2"></i> Volunteer Application Form</h4>
+                </div>
+                <div class="card-body">
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }} alert-dismissible fade show">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    <form method="POST" action="{{ url_for('main.volunteer') }}" id="volunteerForm">
+                        <!-- Name Fields -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="first_name" class="form-label fw-bold">First Name *</label>
+                                <input type="text" class="form-control" id="first_name" name="first_name" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="last_name" class="form-label fw-bold">Last Name *</label>
+                                <input type="text" class="form-control" id="last_name" name="last_name" required>
+                            </div>
+                        </div>
+
+                        <!-- Email Field -->
+                        <div class="mb-3">
+                            <label for="email" class="form-label fw-bold">Email Address *</label>
+                            <input type="email" class="form-control" id="email" name="email" required>
+                            <small class="text-muted">Example: yourname@gmail.com</small>
+                        </div>
+
+                        <!-- Phone Field -->
+                        <div class="mb-3">
+                            <label for="phone" class="form-label fw-bold">Phone Number *</label>
+                            <input type="tel" class="form-control" id="phone" name="phone" placeholder="03XXXXXXXXX" required>
+                            <small class="text-muted">11 digits (e.g., 03001234567)</small>
+                        </div>
+
+                        <!-- CNIC Field -->
+                        <div class="mb-3">
+                            <label for="cnic" class="form-label fw-bold">CNIC Number *</label>
+                            <input type="text" class="form-control" id="cnic" name="cnic" placeholder="12345-1234567-1" required>
+                            <small class="text-muted">Format: 12345-1234567-1</small>
+                        </div>
+
+                        <!-- Role Selection -->
+                        <div class="mb-3">
+                            <label for="role" class="form-label fw-bold">Select Role *</label>
+                            <select class="form-select" id="role" name="role" required>
+                                <option value="">Choose a role...</option>
+                                <option value="teacher">Teacher/Mentor</option>
+                                <option value="event_organizer">Event Organizer</option>
+                                <option value="fundraiser">Fundraiser</option>
+                                <option value="administrative">Administrative Support</option>
+                                <option value="medical">Medical Professional</option>
+                                <option value="creative">Creative Arts</option>
+                            </select>
+                        </div>
+
+                        <!-- Experience -->
+                        <div class="mb-3">
+                            <label for="experience" class="form-label fw-bold">Relevant Experience</label>
+                            <textarea class="form-control" id="experience" name="experience" rows="3"></textarea>
+                        </div>
+
+                        <!-- Availability -->
+                        <div class="mb-3">
+                            <label for="availability" class="form-label fw-bold">Availability</label>
+                            <input type="text" class="form-control" id="availability" name="availability" placeholder="e.g., Weekends, Evenings, Full-time">
+                        </div>
+
+                        <!-- Skills -->
+                        <div class="mb-3">
+                            <label for="skills" class="form-label fw-bold">Skills & Qualifications</label>
+                            <textarea class="form-control" id="skills" name="skills" rows="3"></textarea>
+                        </div>
+
+                        <!-- Message -->
+                        <div class="mb-3">
+                            <label for="message" class="form-label fw-bold">Why do you want to volunteer? *</label>
+                            <textarea class="form-control" id="message" name="message" rows="4" required></textarea>
+                        </div>
+
+                        <!-- reCAPTCHA -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Verification *</label>
+                            <div class="g-recaptcha" data-sitekey="{{ recaptcha_site_key }}" id="recaptcha-element"></div>
+                            <div id="recaptcha-error" class="text-danger mt-1" style="display:none;">
+                                <i class="fas fa-exclamation-circle"></i> Please complete the reCAPTCHA verification
+                            </div>
+                            <small class="text-muted">
+                                <a href="javascript:void(0)" onclick="resetRecaptcha()" style="color: #4CAF50;">
+                                    <i class="fas fa-sync-alt"></i> Refresh captcha
+                                </a>
+                            </small>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i> 
+                            After submitting your application, our team will review it and contact you within 5-7 business days.
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-paper-plane me-2"></i> Submit Application
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- reCAPTCHA Script -->
+<script src="https://www.google.com/recaptcha/api.js" async defer></script>
+
+<script>
+// Reset reCAPTCHA
+function resetRecaptcha() {
+    grecaptcha.reset();
+    document.getElementById('recaptcha-error').style.display = 'none';
+}
+
+// Form validation
+document.getElementById('volunteerForm').addEventListener('submit', function(e) {
+    let isValid = true;
+    
+    // reCAPTCHA validation
+    const recaptchaResponse = grecaptcha.getResponse();
+    if (!recaptchaResponse) {
+        document.getElementById('recaptcha-error').style.display = 'block';
+        isValid = false;
+    } else {
+        document.getElementById('recaptcha-error').style.display = 'none';
+    }
+    
+    // Email validation
+    const email = document.getElementById('email');
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email.value || !emailRegex.test(email.value)) {
+        showError(email, 'Please enter a valid email address');
+        isValid = false;
+    } else {
+        removeError(email);
+    }
+    
+    // Phone validation (11 digits)
+    const phone = document.getElementById('phone');
+    const phoneRegex = /^[0-9]{11}$/;
+    if (!phone.value || !phoneRegex.test(phone.value)) {
+        showError(phone, 'Phone number must be 11 digits (e.g., 03001234567)');
+        isValid = false;
+    } else {
+        removeError(phone);
+    }
+    
+    // CNIC validation
+    const cnic = document.getElementById('cnic');
+    const cnicRegex = /^[0-9]{5}-[0-9]{7}-[0-9]{1}$/;
+    if (!cnic.value || !cnicRegex.test(cnic.value)) {
+        showError(cnic, 'CNIC must be in format: 12345-1234567-1');
+        isValid = false;
+    } else {
+        removeError(cnic);
+    }
+    
+    if (!isValid) {
+        e.preventDefault();
+    }
+});
+
+function showError(input, message) {
+    input.classList.add('is-invalid');
+    let errorDiv = input.nextElementSibling;
+    if (!errorDiv || !errorDiv.classList.contains('invalid-feedback')) {
+        errorDiv = document.createElement('div');
+        errorDiv.className = 'invalid-feedback';
+        input.parentNode.insertBefore(errorDiv, input.nextSibling);
+    }
+    errorDiv.textContent = message;
+}
+
+function removeError(input) {
+    input.classList.remove('is-invalid');
+    const errorDiv = input.parentNode.querySelector('.invalid-feedback');
+    if (errorDiv && errorDiv !== document.getElementById('recaptcha-error')) {
+        errorDiv.remove();
+    }
+}
+
+// Real-time formatting
+document.getElementById('phone')?.addEventListener('input', function() {
+    let value = this.value.replace(/\D/g, '');
+    if (value.length > 11) value = value.slice(0, 11);
+    this.value = value;
+});
+
+document.getElementById('cnic')?.addEventListener('input', function() {
+    let value = this.value.replace(/\D/g, '');
+    if (value.length > 13) value = value.slice(0, 13);
+    let formatted = '';
+    if (value.length > 0) {
+        formatted = value.slice(0, 5);
+        if (value.length > 5) formatted += '-' + value.slice(5, 12);
+        if (value.length > 12) formatted += '-' + value.slice(12, 13);
+    }
+    this.value = formatted;
+});
+</script>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_content %}
+<h2>{% if staff %}Edit{% else %}Add{% endif %} Staff Member</h2>
+
+<form method="POST" enctype="multipart/form-data">
+    <div class="mb-3">
+        <label>Name</label>
+        <input type="text" name="name" class="form-control" value="{{ staff.name if staff else '' }}" required>
+    </div>
+    
+    <div class="mb-3">
+        <label>Position</label>
+        <input type="text" name="position" class="form-control" value="{{ staff.position if staff else '' }}" required>
+    </div>
+    
+    <div class="mb-3">
+        <label>Email</label>
+        <input type="email" name="email" class="form-control" value="{{ staff.email if staff else '' }}">
+    </div>
+    
+    <div class="mb-3">
+        <label>Bio</label>
+        <textarea name="bio" class="form-control" rows="4">{{ staff.bio if staff else '' }}</textarea>
+    </div>
+    
+    <!-- REMOVE THIS ENTIRE BLOCK -->
+    <!--
+    <div class="alert alert-info">
+        <strong>👤 Image Requirements:</strong><br>
+        • Minimum size: 400 x 400 pixels (square)<br>
+        • Allowed formats: JPG, PNG, GIF, WEBP<br>
+        • Max file size: 2MB
+    </div>
+    -->
+    
+    <div class="mb-3">
+        <label>Profile Image</label>
+        <input type="file" name="image" class="form-control">
+        {% if staff and staff.image %}
+            <small class="text-muted">Current image: {{ staff.image }}</small>
+            
+            <!-- <small class="text-danger">Required size: 400 x 400 pixels (Square)</small><br>
+            <small class="text-muted">Max file size: 2MB. Allowed: JPG, PNG, GIF, WEBP</small> -->
+        {% endif %}
+    </div>
+    
+    <!-- Social Media Links -->
+    <div class="row">
+        <div class="col-md-4">
+            <div class="mb-3">
+                <label><i class="fab fa-twitter text-info"></i> Twitter URL</label>
+                <input type="url" name="twitter" class="form-control" placeholder="https://twitter.com/username" value="{{ staff.twitter if staff else '' }}">
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="mb-3">
+                <label><i class="fab fa-facebook text-primary"></i> Facebook URL</label>
+                <input type="url" name="facebook" class="form-control" placeholder="https://facebook.com/username" value="{{ staff.facebook if staff else '' }}">
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="mb-3">
+                <label><i class="fab fa-instagram text-danger"></i> Instagram URL</label>
+                <input type="url" name="instagram" class="form-control" placeholder="https://instagram.com/username" value="{{ staff.instagram if staff else '' }}">
+            </div>
+        </div>
+    </div>
+    
+    <div class="mb-3">
+        <label>Display Order (1, 2, 3...)</label>
+        <input type="number" name="order" class="form-control" value="{{ staff.order if staff else 0 }}">
+    </div>
+    
+    <div class="mb-3 form-check">
+        <input type="checkbox" name="is_active" class="form-check-input" {% if not staff or staff.is_active %}checked{% endif %}>
+        <label class="form-check-label">Active (show on website)</label>
+    </div>
+    
+    <button type="submit" class="btn btn-success">Save Staff</button>
+    <a href="/admin/staff" class="btn btn-secondary">Cancel</a>
+</form>
+{% endblock %}

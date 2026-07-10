@@ -1,0 +1,50 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_content %}
+<h2>Create New Event</h2>
+
+<form method="POST" enctype="multipart/form-data">
+    <div class="mb-3">
+        <label>Event Title</label>
+        <input type="text" name="title" class="form-control" required>
+    </div>
+    
+    <div class="mb-3">
+        <label>Description</label>
+        <textarea name="description" class="form-control" rows="4"></textarea>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label>Date</label>
+                <input type="date" name="date" class="form-control" required>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label>Location</label>
+                <input type="text" name="location" class="form-control" required>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label>Max Participants (Optional)</label>
+                <input type="number" name="max_participants" class="form-control">
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label>Event Image</label>
+                <input type="file" name="image" class="form-control" accept="image/*">
+            </div>
+        </div>
+    </div>
+    
+    <button type="submit" class="btn btn-success">Create Event</button>
+    <a href="/admin/events" class="btn btn-secondary">Cancel</a>
+</form>
+{% endblock %}

@@ -1,0 +1,259 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_page_title %}{{ student.full_name }}{% endblock %}
+{% block admin_topbar_title %}Student Details{% endblock %}
+{% block admin_topbar_subtitle %}<p class="admin-topbar-subtitle">{{ student.full_name }} &middot; {{ student.student_id }}</p>{% endblock %}
+{% block admin_topbar_actions %}
+<a href="/admin/student/edit/{{ student.id }}" class="btn btn-primary btn-sm"><i class="fas fa-edit me-1"></i> Edit Student</a>
+<a href="/admin/students" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left me-1"></i> Back to List</a>
+{% endblock %}
+
+{% block admin_content %}
+{% set checklist_items = [
+    ('b_form', 'Student B-Form', 'fa-id-card'),
+    ('guardian_cnic', 'Mother/Guardian CNIC', 'fa-address-card'),
+    ('father_cnic', "Father's CNIC (if applicable)", 'fa-address-card'),
+    ('death_certificate', 'Death Certificate (if applicable)', 'fa-file-medical'),
+    ('affidavit', 'Affidavit (if applicable)', 'fa-file-signature'),
+    ('disability_certificate', 'Disability Certificate (if applicable)', 'fa-file-medical'),
+    ('other', 'Any other required supporting documents', 'fa-file')
+] %}
+{% set checked_keys = (student.documents_checklist.split(',') if student.documents_checklist else []) %}
+{% set legacy_docs = [
+    {'field': 'b_form_doc', 'label': 'B-Form Document'},
+    {'field': 'mother_cnic_doc', 'label': 'Mother CNIC Document'},
+    {'field': 'death_certificate', 'label': 'Death Certificate'},
+    {'field': 'affidavit', 'label': 'Affidavit'}
+] %}
+{% set has_legacy_docs = student.b_form_doc or student.mother_cnic_doc or student.death_certificate or student.affidavit %}
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="admin-card-icon-header" style="--card-accent:#43a047;--card-accent-bg:#e8f5e9;">
+                <div class="admin-card-icon"><i class="fas fa-camera"></i></div>
+                <div>
+                    <h5>Photo</h5>
+                </div>
+            </div>
+            <div class="card-body text-center">
+                {% if student.picture %}
+                    <img src="/static/uploads/{{ student.picture }}" style="width: 150px; height: 150px; object-fit: cover; border-radius: 50%; box-shadow: var(--admin-shadow);">
+                {% else %}
+                    <i class="fas fa-user-circle fa-5x text-muted"></i>
+                    <p class="text-muted small mt-2 mb-0">No photo on file</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="admin-card-icon-header" style="--card-accent:#3b82f6;--card-accent-bg:#eff6ff;">
+                <div class="admin-card-icon"><i class="fas fa-toggle-on"></i></div>
+                <div>
+                    <h5>Status</h5>
+                </div>
+            </div>
+            <div class="card-body">
+                <p><strong>Student ID:</strong> {{ student.student_id }}</p>
+                <p><strong>Current Status:</strong>
+                    {% if student.current_status == 'Active' %}
+                        <span class="badge bg-success">Active</span>
+                    {% else %}
+                        <span class="badge bg-danger">Inactive</span>
+                    {% endif %}
+                </p>
+                <p><strong>Khudi School Student:</strong> {{ 'Yes' if student.is_khudi_school_student else 'No' }}</p>
+                <p class="mb-0"><strong>Blood Group:</strong> {{ student.blood_group or '-' }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="admin-card-icon-header" style="--card-accent:#43a047;--card-accent-bg:#e8f5e9;">
+                <div class="admin-card-icon"><i class="fas fa-user-graduate"></i></div>
+                <div>
+                    <h5>Basic Information</h5>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>Full Name:</strong> {{ student.full_name }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Gender:</strong> {{ student.gender or '-' }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Date of Birth:</strong> {{ student.date_of_birth.strftime('%Y-%m-%d') if student.date_of_birth else '-' }}
+                    </div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>B Form ID:</strong> {{ student.b_form_id or '-' }}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Admission Date:</strong> {{ student.admission_date.strftime('%Y-%m-%d') if student.admission_date else '-' }}
+                    </div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-12">
+                        <strong>Address:</strong> {{ student.address or '-' }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card mb-3">
+            <div class="admin-card-icon-header" style="--card-accent:#3b82f6;--card-accent-bg:#eff6ff;">
+                <div class="admin-card-icon"><i class="fas fa-person"></i></div>
+                <div>
+                    <h5>Father Information</h5>
+                </div>
+            </div>
+            <div class="card-body">
+                <p><strong>Father Name:</strong> {{ student.father_name or '-' }}</p>
+                <p><strong>Father CNIC:</strong> {{ student.father_cnic or '-' }}</p>
+                <p class="mb-0"><strong>Father Death Date:</strong> {{ student.father_death_date.strftime('%Y-%m-%d') if student.father_death_date else '-' }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card mb-3">
+            <div class="admin-card-icon-header" style="--card-accent:#db2777;--card-accent-bg:#fdf2f8;">
+                <div class="admin-card-icon"><i class="fas fa-person-dress"></i></div>
+                <div>
+                    <h5>Mother Information</h5>
+                </div>
+            </div>
+            <div class="card-body">
+                <p><strong>Mother Name:</strong> {{ student.mother_name or '-' }}</p>
+                <p><strong>Mother CNIC:</strong> {{ student.mother_cnic or '-' }}</p>
+                <p class="mb-0"><strong>Mother Status:</strong>
+                    {% if student.mother_status == 'MarriedAgain' %}Married Again
+                    {% elif student.mother_status == 'widow' %}Widow
+                    {% elif student.mother_status == 'died' %}Died
+                    {% else %}-{% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card mb-3">
+            <div class="admin-card-icon-header" style="--card-accent:#64748b;--card-accent-bg:#f1f5f9;">
+                <div class="admin-card-icon"><i class="fas fa-user-shield"></i></div>
+                <div>
+                    <h5>Guardian Information</h5>
+                </div>
+            </div>
+            <div class="card-body">
+                <p><strong>Guardian Name:</strong> {{ student.guardian_name or '-' }}</p>
+                <p><strong>Guardian CNIC:</strong> {{ student.guardian_cnic or '-' }}</p>
+                <p class="mb-0"><strong>Guardian Contact:</strong> {{ student.guardian_contact or '-' }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card mb-3">
+            <div class="admin-card-icon-header" style="--card-accent:#b45309;--card-accent-bg:#fffbeb;">
+                <div class="admin-card-icon"><i class="fas fa-address-card"></i></div>
+                <div>
+                    <h5>Reference Information</h5>
+                </div>
+            </div>
+            <div class="card-body">
+                <p><strong>Reference Person:</strong> {{ student.reference_person or '-' }}</p>
+                <p><strong>Reference CNIC:</strong> {{ student.reference_cnic or '-' }}</p>
+                <p class="mb-0"><strong>Referrer Contact:</strong> {{ student.referrer_contact or '-' }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="admin-card-icon-header" style="--card-accent:#1e293b;--card-accent-bg:#f1f5f9;">
+        <div class="admin-card-icon"><i class="fas fa-sticky-note"></i></div>
+        <div>
+            <h5>Notes</h5>
+        </div>
+    </div>
+    <div class="card-body">
+        <p class="mb-0">{{ student.notes or '-' }}</p>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="admin-card-icon-header" style="--card-accent:#dc2626;--card-accent-bg:#fef2f2;">
+        <div class="admin-card-icon"><i class="fas fa-folder-open"></i></div>
+        <div>
+            <h5>Student Documents</h5>
+            <small>Combined PDF and required-documents checklist</small>
+        </div>
+    </div>
+    <div class="card-body">
+
+        <div class="mb-3">
+            <strong class="d-block mb-2"><i class="fas fa-clipboard-check text-muted me-1"></i> Required Documents Checklist</strong>
+            <ul class="list-unstyled mb-0">
+                {% for key, label, icon in checklist_items %}
+                <li class="mb-1">
+                    {% if key in checked_keys %}
+                        <i class="fas fa-square-check text-success"></i>
+                    {% else %}
+                        <i class="far fa-square text-muted"></i>
+                    {% endif %}
+                    <i class="fas {{ icon }} text-muted ms-1" style="width:16px;"></i>
+                    {{ label }}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="mb-2">
+            <strong class="d-block mb-2"><i class="fas fa-file-pdf text-muted me-1"></i> Student Documents (PDF)</strong>
+            {% if student.documents_pdf %}
+                <a href="/static/uploads/{{ student.documents_pdf }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+                    <i class="fas fa-eye"></i> View Combined PDF
+                </a>
+                <a href="/static/uploads/{{ student.documents_pdf }}" download class="btn btn-sm btn-outline-secondary">
+                    <i class="fas fa-download"></i> Download
+                </a>
+            {% else %}
+                <span class="text-muted">No combined PDF uploaded yet</span>
+            {% endif %}
+        </div>
+
+        {% if has_legacy_docs %}
+        <hr>
+        <div>
+            <small class="text-muted d-block mb-2"><i class="fas fa-box-archive"></i> Previously uploaded individual documents (legacy, from before the combined-PDF system)</small>
+            <div class="row">
+                {% for doc in legacy_docs %}
+                {% set doc_value = student[doc.field] %}
+                {% if doc_value %}
+                <div class="col-md-3 mb-2">
+                    <strong class="d-block small">{{ doc.label }}</strong>
+                    <a href="/static/uploads/{{ doc_value }}" target="_blank" rel="noopener" class="btn btn-sm btn-info mt-1">
+                        <i class="fas fa-eye"></i> View
+                    </a>
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+{% endblock %}
